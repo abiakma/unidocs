@@ -5,8 +5,9 @@ import { PlatonusSsoProvider } from "./platonus-sso.provider.js";
 describe("MockAuthProvider", () => {
   const provider = new MockAuthProvider("http://localhost:5173");
 
-  it("sends the browser to the labelled mock login page with the state", () => {
-    expect(provider.buildAuthorizationUrl("abc")).toBe("http://localhost:5173/dev/mock-login?state=abc");
+  it("sends the browser to the labelled mock login page with the state and the login page kind", () => {
+    expect(provider.buildAuthorizationUrl("abc", "student")).toBe("http://localhost:5173/dev/mock-login?state=abc&as=student");
+    expect(provider.buildAuthorizationUrl("abc", "staff")).toBe("http://localhost:5173/dev/mock-login?state=abc&as=staff");
   });
 
   it("resolves fictional students and staff", async () => {
@@ -32,6 +33,6 @@ describe("PlatonusSsoProvider", () => {
       apiTimeoutMs: 1000,
       apiMaxRetries: 0,
     });
-    expect(() => provider.buildAuthorizationUrl("state")).toThrow(/not configured/);
+    expect(() => provider.buildAuthorizationUrl("state", "student")).toThrow(/not configured/);
   });
 });

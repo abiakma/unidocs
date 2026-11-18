@@ -1,6 +1,6 @@
 import { ServiceUnavailableException } from "@nestjs/common";
 import type { PlatonusConfig } from "../../config/app-config.js";
-import type { AuthProvider, ExternalIdentity } from "./auth-provider.types.js";
+import type { AuthProvider, ExternalIdentity, LoginAudience } from "./auth-provider.types.js";
 
 /**
  * Official Platonus single sign-on.
@@ -16,7 +16,7 @@ export class PlatonusSsoProvider implements AuthProvider {
 
   constructor(private readonly config: PlatonusConfig) {}
 
-  buildAuthorizationUrl(_state: string): string {
+  buildAuthorizationUrl(_state: string, _audience: LoginAudience): string {
     this.assertConfigured();
     // TODO(platonus-docs): build the documented authorization URL with client_id, redirect_uri and state.
     throw this.notImplemented();

@@ -24,7 +24,7 @@ Base path: `/api`. Interactive Swagger UI (development only): `http://localhost:
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/auth/login` | public | Redirects to Platonus SSO (mock login page in development) |
+| GET | `/auth/login?as=student\|staff` | public | Redirects to Platonus SSO (mock login page in development). `as` picks the login page (default `student`); the callback accepts only identities of that kind, otherwise it redirects with `error=wrongPortal` |
 | GET | `/auth/callback?code&state` | public | Verifies `state`, creates the session, redirects to `/dashboard` |
 | GET | `/auth/me` | session | Current user and CSRF token |
 | POST | `/auth/logout` | session | Deletes the session (`204`) |

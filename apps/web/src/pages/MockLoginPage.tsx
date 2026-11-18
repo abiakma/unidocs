@@ -12,6 +12,8 @@ export function MockLoginPage() {
   const { t } = useI18n();
   const [params] = useSearchParams();
   const state = params.get("state");
+  // Each login page shows only its own kind of identity; the API rejects the other kind anyway.
+  const audience: MockIdentity["kind"] = params.get("as") === "staff" ? "staff" : "student";
   const { data, error, loading, reload } = useApi((signal) => authApi.mockIdentities(signal), []);
 
   function callbackUrl(identity: MockIdentity): string {
@@ -48,7 +50,7 @@ export function MockLoginPage() {
       <p className="m-0 rounded-md border-2 border-dashed border-amber-500 bg-amber-50 px-4 py-3 font-bold text-amber-900" role="note">
         {t("mock.banner")}
       </p>
-      <h1 className="m-0 text-2xl font-bold">{t("mock.title")}</h1>
+      <h1 className="m-0 text-2xl font-bold">{t(audience === "staff" ? "mock.title.staff" : "mock.title.student")}</h1>
       {!state && (
         <p className="m-0 text-danger" role="alert">
           {t("mock.noState")}
@@ -56,12 +58,7 @@ export function MockLoginPage() {
       )}
       {loading && <PageSkeleton cards={2} />}
       {error !== null && <ErrorState error={error} onRetry={reload} />}
-      {data && state && (
-        <>
-          {group("student", t("mock.students"))}
-          {group("staff", t("mock.staff"))}
-        </>
-      )}
+      {data && state && group(audience, t(audience === "staff" ? "mock.staff" : "mock.students"))}
     </div>
   );
 }
