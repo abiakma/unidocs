@@ -16,6 +16,7 @@ export interface PlatonusConfig {
   apiToken: string | null;
   apiTimeoutMs: number;
   apiMaxRetries: number;
+  apiMaxConcurrency: number;
 }
 
 export interface AppConfig {
@@ -109,6 +110,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       apiToken: optional(env, "PLATONUS_API_TOKEN"),
       apiTimeoutMs: integer(env, "PLATONUS_API_TIMEOUT_MS", 5000, 500, 60000),
       apiMaxRetries: integer(env, "PLATONUS_API_MAX_RETRIES", 2, 0, 5),
+      apiMaxConcurrency: integer(env, "PLATONUS_API_MAX_CONCURRENCY", 5, 1, 50),
     },
   };
 

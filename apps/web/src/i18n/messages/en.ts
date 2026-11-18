@@ -96,7 +96,7 @@ export const en: Messages = {
   "education.EXPELLED": "Expelled",
 
   "profile.title": "Academic profile",
-  "profile.source": "Source: Platonus (fictional data in test mode)",
+  "profile.source": "Source: Platonus",
   "profile.fullName": "Full name",
   "profile.studentId": "Platonus ID",
   "profile.faculty": "Faculty",
@@ -126,7 +126,7 @@ export const en: Messages = {
   "login.error.denied": "Login failed or this account has no access.",
   "login.error.unavailable": "The login service is temporarily unavailable. Please try again later.",
 
-  "mock.banner": "DEVELOPMENT MODE: this is not Platonus. Fictional test users only.",
+  "mock.banner": "Platonus sign-in simulation. All users here are fictional.",
   "mock.title": "Choose a test user",
   "mock.students": "Students",
   "mock.staff": "Staff",

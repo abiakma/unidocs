@@ -77,6 +77,7 @@ System analysis and UML (Assignment 3):
 - [API](docs/api-documentation.md)
 - [Authentication flow](docs/authentication-flow.md)
 - [Platonus integration](docs/platonus-integration.md)
+- [Platonus simulator](docs/platonus-simulator.md)
 - [Approval workflow](docs/approval-workflow.md)
 - [Digital signature](docs/digital-signature.md)
 - [QR verification](docs/qr-verification.md)

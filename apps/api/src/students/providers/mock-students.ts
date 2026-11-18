@@ -20,6 +20,18 @@ const HUMANITIES: LocalizedText = {
   en: "Faculty of Humanities",
 };
 
+const IT: LocalizedText = {
+  kk: "Ақпараттық технологиялар факультеті",
+  ru: "Факультет информационных технологий",
+  en: "Faculty of Information Technology",
+};
+
+const INFORMATION_SYSTEMS: LocalizedText = {
+  kk: "6B06101 Ақпараттық жүйелер",
+  ru: "6B06101 Информационные системы",
+  en: "6B06101 Information Systems",
+};
+
 const FULL_TIME: LocalizedText = { kk: "күндізгі", ru: "очная", en: "full-time" };
 
 export const MOCK_STUDENTS: readonly StudentAcademicProfile[] = [
@@ -86,5 +98,46 @@ export const MOCK_STUDENTS: readonly StudentAcademicProfile[] = [
     educationStatus: "GRADUATED",
     enrollmentDate: "2021-09-01",
     graduationDate: "2025-06-30",
+  },
+  // PL-100006..PL-100008 mirror the simulator seed (apps/platonus-sim/db/seed-data.ts).
+  {
+    externalStudentId: "PL-100006",
+    fullName: "Төлеуов Әділет Маратұлы",
+    faculty: IT,
+    specialty: INFORMATION_SYSTEMS,
+    course: 3,
+    group: "АЖ-23-1",
+    studyForm: FULL_TIME,
+    educationStatus: "EXPELLED",
+    enrollmentDate: "2023-09-01",
+    graduationDate: null,
+  },
+  {
+    externalStudentId: "PL-100007",
+    fullName: "Есенова Дана Талғатқызы",
+    faculty: HUMANITIES,
+    specialty: {
+      kk: "6B01701 Қазақ тілі мен әдебиеті",
+      ru: "6B01701 Казахский язык и литература",
+      en: "6B01701 Kazakh Language and Literature",
+    },
+    course: 2,
+    group: "ҚТ-24-1",
+    studyForm: { kk: "сырттай", ru: "заочная", en: "part-time" },
+    educationStatus: "ACTIVE",
+    enrollmentDate: "2024-09-01",
+    graduationDate: null,
+  },
+  {
+    externalStudentId: "PL-100008",
+    fullName: "Серікбаев Санжар",
+    faculty: IT,
+    specialty: INFORMATION_SYSTEMS,
+    course: 1,
+    group: "АЖ-25-1",
+    studyForm: FULL_TIME,
+    educationStatus: "ACTIVE",
+    enrollmentDate: "2025-09-01",
+    graduationDate: null,
   },
 ];

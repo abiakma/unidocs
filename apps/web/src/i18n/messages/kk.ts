@@ -95,7 +95,7 @@ export const kk = {
   "education.EXPELLED": "Шығарылған",
 
   "profile.title": "Академиялық профиль",
-  "profile.source": "Дереккөз: Platonus (тест режимінде — ойдан шығарылған деректер)",
+  "profile.source": "Дереккөз: Platonus",
   "profile.fullName": "Аты-жөні",
   "profile.studentId": "Platonus ID",
   "profile.faculty": "Факультет",
@@ -125,7 +125,7 @@ export const kk = {
   "login.error.denied": "Кіру сәтсіз аяқталды немесе бұл есептік жазбаға рұқсат жоқ.",
   "login.error.unavailable": "Кіру қызметі уақытша қолжетімсіз. Кейінірек қайталаңыз.",
 
-  "mock.banner": "ӘЗІРЛЕУ РЕЖИМІ: бұл Platonus емес. Тек ойдан шығарылған тест пайдаланушылары.",
+  "mock.banner": "Platonus-қа кіруді имитациялау беті. Мұндағы пайдаланушылар ойдан шығарылған.",
   "mock.title": "Тест пайдаланушысын таңдаңыз",
   "mock.students": "Студенттер",
   "mock.staff": "Қызметкерлер",

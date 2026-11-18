@@ -56,6 +56,9 @@ With `AUTH_PROVIDER=mock`, `/api/auth/login` redirects to `/dev/mock-login`, a p
 | `PL-100001` … `PL-100003` | Student | ACTIVE |
 | `PL-100004` | Student | ACADEMIC_LEAVE (cannot request certificates) |
 | `PL-100005` | Student | GRADUATED (graduation certificate only) |
+| `PL-100006` | Student | EXPELLED (cannot request certificates) |
+| `PL-100007`, `PL-100008` | Student | ACTIVE (part-time; first year) |
+| `PL-999999` | Student | Not in Platonus: login is denied |
 | `staff-specialist` | SPECIALIST | seeded |
 | `staff-accountant` | ACCOUNTANT | seeded |
 | `staff-signer` | AUTHORIZED_SIGNER | seeded |

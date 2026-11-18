@@ -28,6 +28,7 @@ describe("PlatonusSsoProvider", () => {
       ssoRedirectUri: null,
       apiBaseUrl: null,
       apiToken: null,
+      apiMaxConcurrency: 5,
       apiTimeoutMs: 1000,
       apiMaxRetries: 0,
     });

@@ -96,7 +96,7 @@ export const ru: Messages = {
   "education.EXPELLED": "Отчислен",
 
   "profile.title": "Академический профиль",
-  "profile.source": "Источник: Platonus (в тестовом режиме — вымышленные данные)",
+  "profile.source": "Источник: Platonus",
   "profile.fullName": "ФИО",
   "profile.studentId": "Platonus ID",
   "profile.faculty": "Факультет",
@@ -126,7 +126,7 @@ export const ru: Messages = {
   "login.error.denied": "Вход не выполнен или у этой учётной записи нет доступа.",
   "login.error.unavailable": "Сервис входа временно недоступен. Повторите попытку позже.",
 
-  "mock.banner": "РЕЖИМ РАЗРАБОТКИ: это не Platonus. Только вымышленные тестовые пользователи.",
+  "mock.banner": "Имитация входа через Platonus. Все пользователи здесь вымышленные.",
   "mock.title": "Выберите тестового пользователя",
   "mock.students": "Студенты",
   "mock.staff": "Сотрудники",
