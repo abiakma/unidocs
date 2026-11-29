@@ -10,12 +10,13 @@ import { AppModule } from "../src/app.module.js";
 import { APP_CONFIG, loadConfig } from "../src/config/app-config.js";
 import { configureApp } from "../src/configure-app.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { studentLoginName } from "../src/auth/login-key.js";
 import { MOCK_STUDENTS } from "../src/students/providers/mock-students.js";
 
 const databaseUrl = inject("e2eDatabaseUrl");
 const demoPassword = inject("e2eDemoPassword");
 
-// Login names of the seeded demo accounts: students use their full name, staff their email.
+// Login names of the seeded demo accounts: students use Surname_Name, staff their email.
 const STAFF_EMAILS: Record<string, string> = {
   "staff-specialist": "specialist@test.local",
   "staff-accountant": "accountant@test.local",
@@ -25,7 +26,7 @@ const STAFF_EMAILS: Record<string, string> = {
 
 function loginNameFor(identity: string): string {
   const student = MOCK_STUDENTS.find((item) => item.externalStudentId === identity);
-  const name = student?.fullName ?? STAFF_EMAILS[identity];
+  const name = student ? studentLoginName(student.fullName) : STAFF_EMAILS[identity];
   if (!name) throw new Error(`Unknown test identity ${identity}`);
   return name;
 }
@@ -121,9 +122,9 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
       await request(app.getHttpServer()).get("/api/requests/my").expect(401);
     });
 
-    it("logs a student in with full name and password and sets an HttpOnly cookie", async () => {
+    it("logs a student in with Surname_Name and password and sets an HttpOnly cookie", async () => {
       const agent = request.agent(app.getHttpServer());
-      const response = await passwordLogin(agent, "Құрманғалиева Әлия Бақытжанқызы", demoPassword).expect(204);
+      const response = await passwordLogin(agent, "Құрманғалиева_Әлия", demoPassword).expect(204);
       const cookies = ([] as string[]).concat(response.headers["set-cookie"] ?? []);
       expect(cookies.find((cookie) => cookie.startsWith("unidocs_sid="))).toMatch(/HttpOnly/i);
       const me = await agent.get("/api/auth/me").expect(200);
@@ -131,16 +132,16 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
       expect(me.body.user.externalUserId).toBe("PL-100003");
     });
 
-    it("ignores letter case and extra spaces in the login", async () => {
+    it("ignores letter case and spaces versus underscores in the login", async () => {
       const agent = request.agent(app.getHttpServer());
-      await passwordLogin(agent, "  ҚҰРМАНҒАЛИЕВА   әлия бақытжанқызы ", demoPassword).expect(204);
+      await passwordLogin(agent, "  ҚҰРМАНҒАЛИЕВА   әлия ", demoPassword).expect(204);
       await passwordLogin(request.agent(app.getHttpServer()), "ADMIN@test.local", demoPassword).expect(204);
     });
 
     it("gives the same answer for a wrong password and an unknown login, and audits both", async () => {
       const server = app.getHttpServer();
-      const wrong = await passwordLogin(request.agent(server), "Құрманғалиева Әлия Бақытжанқызы", "wrong-password").expect(401);
-      const unknown = await passwordLogin(request.agent(server), "Nobody Nobodyuly", demoPassword).expect(401);
+      const wrong = await passwordLogin(request.agent(server), "Құрманғалиева_Әлия", "wrong-password").expect(401);
+      const unknown = await passwordLogin(request.agent(server), "Nobody_Nobodyuly", demoPassword).expect(401);
       expect(wrong.body.message).toBe("Invalid login or password");
       expect(unknown.body.message).toBe(wrong.body.message);
       expect(wrong.headers["set-cookie"]).toBeUndefined();

@@ -63,21 +63,21 @@ async function fillAndSubmit(login: string, password: string) {
 describe("LoginPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("sends the full name and password as JSON and opens the student dashboard", async () => {
+  it("sends the login and password as JSON and opens the student dashboard", async () => {
     const fetchMock = mockApi(204);
     renderLogin();
-    await fillAndSubmit("Сейітова Айгерім Нұрланқызы", "Demo-Parol-2026");
+    await fillAndSubmit("Сейітова_Айгерім", "7mbk");
 
     expect(await screen.findByText("student dashboard")).toBeInTheDocument();
     const loginCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/auth/password-login"));
     expect(loginCall?.[1]).toMatchObject({ method: "POST", headers: expect.objectContaining({ "Content-Type": "application/json" }) });
-    expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({ login: "Сейітова Айгерім Нұрланқызы", password: "Demo-Parol-2026" });
+    expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({ login: "Сейітова_Айгерім", password: "7mbk" });
   });
 
   it("shows one error for wrong credentials and clears the password", async () => {
     mockApi(401);
     renderLogin();
-    await fillAndSubmit("Сейітова Айгерім Нұрланқызы", "wrong");
+    await fillAndSubmit("Сейітова_Айгерім", "wrong");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(kk["login.error.invalid"]);
     expect(screen.getByLabelText(kk["login.passwordLabel"])).toHaveValue("");

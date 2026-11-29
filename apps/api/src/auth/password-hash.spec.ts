@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalizeLoginKey } from "./login-key.js";
-import { dummyPasswordHash, hashPassword, verifyPassword } from "./password-hash.js";
+import { normalizeLoginKey, studentLoginName } from "./login-key.js";
+import { dummyPasswordHash, generateDemoPassword, hashPassword, verifyPassword } from "./password-hash.js";
 
 describe("password hashing", () => {
   it("never stores the password and verifies only the right one", async () => {
@@ -26,10 +26,29 @@ describe("password hashing", () => {
   });
 });
 
-describe("normalizeLoginKey", () => {
-  it("ignores case, extra spaces and ё/е differences", () => {
-    expect(normalizeLoginKey("  СЕЙІТОВА  Айгерім\tНұрланқызы ")).toBe("сейітова айгерім нұрланқызы");
+describe("generateDemoPassword", () => {
+  it("makes 4-character passwords with at least one letter and one digit, without look-alikes", () => {
+    const passwords = Array.from({ length: 300 }, () => generateDemoPassword());
+    for (const password of passwords) {
+      expect(password).toMatch(/^[a-z2-9]{4}$/);
+      expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[2-9]/);
+      expect(password).not.toMatch(/[01ilo]/);
+    }
+    expect(new Set(passwords).size).toBeGreaterThan(250);
+  });
+});
+
+describe("login names", () => {
+  it("builds Surname_Name from a full name without the patronymic", () => {
+    expect(studentLoginName("Сейітова Айгерім Нұрланқызы")).toBe("Сейітова_Айгерім");
+    expect(() => studentLoginName("Сейітова")).toThrow();
+  });
+
+  it("ignores case, spaces versus underscores and ё/е differences", () => {
+    expect(normalizeLoginKey("Сейітова_Айгерім")).toBe("сейітова_айгерім");
+    expect(normalizeLoginKey("  СЕЙІТОВА   айгерім ")).toBe("сейітова_айгерім");
     expect(normalizeLoginKey("Admin@Test.Local")).toBe("admin@test.local");
-    expect(normalizeLoginKey("Пётр")).toBe(normalizeLoginKey("петр"));
+    expect(normalizeLoginKey("Пётр_Иванов")).toBe(normalizeLoginKey("петр иванов"));
   });
 });
