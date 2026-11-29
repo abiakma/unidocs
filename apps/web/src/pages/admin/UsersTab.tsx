@@ -32,11 +32,15 @@ function RoleCheckboxes({ value, onChange, idPrefix }: { value: RoleName[]; onCh
   );
 }
 
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
+const EMPTY_STAFF_FORM = { externalUserId: "", displayName: "", jobTitle: "", email: "", password: "" };
+
 function CreateStaffForm({ onCreated }: { onCreated: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
   const describe = useErrorMessage();
-  const [form, setForm] = useState({ externalUserId: "", displayName: "", jobTitle: "", email: "" });
+  const [form, setForm] = useState(EMPTY_STAFF_FORM);
   const [roles, setRoles] = useState<RoleName[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -48,11 +52,12 @@ function CreateStaffForm({ onCreated }: { onCreated: () => void }) {
         externalUserId: form.externalUserId.trim(),
         displayName: form.displayName.trim(),
         jobTitle: form.jobTitle.trim(),
-        ...(form.email.trim() ? { email: form.email.trim() } : {}),
+        email: form.email.trim(),
+        password: form.password,
         roles,
       });
       toast.success(t("admin.users.created"));
-      setForm({ externalUserId: "", displayName: "", jobTitle: "", email: "" });
+      setForm(EMPTY_STAFF_FORM);
       setRoles([]);
       onCreated();
     } catch (error) {
@@ -63,10 +68,11 @@ function CreateStaffForm({ onCreated }: { onCreated: () => void }) {
   }
 
   const fields = [
-    { name: "externalUserId", label: t("admin.users.externalId"), required: true, type: "text" },
-    { name: "displayName", label: t("admin.users.name"), required: true, type: "text" },
-    { name: "jobTitle", label: t("admin.users.jobTitle"), required: true, type: "text" },
-    { name: "email", label: t("admin.users.email"), required: false, type: "email" },
+    { name: "externalUserId", label: t("admin.users.externalId"), type: "text", autoComplete: "off", hint: null },
+    { name: "displayName", label: t("admin.users.name"), type: "text", autoComplete: "off", hint: null },
+    { name: "jobTitle", label: t("admin.users.jobTitle"), type: "text", autoComplete: "off", hint: null },
+    { name: "email", label: t("admin.users.email"), type: "email", autoComplete: "off", hint: null },
+    { name: "password", label: t("admin.users.password"), type: "password", autoComplete: "new-password", hint: t("admin.users.passwordHint") },
   ] as const;
 
   return (
@@ -82,18 +88,30 @@ function CreateStaffForm({ onCreated }: { onCreated: () => void }) {
               id={`new-${field.name}`}
               type={field.type}
               className="field-input"
-              required={field.required}
-              maxLength={150}
+              required
+              autoComplete={field.autoComplete}
+              minLength={field.name === "password" ? PASSWORD_MIN_LENGTH : undefined}
+              maxLength={field.name === "password" ? PASSWORD_MAX_LENGTH : 150}
+              aria-describedby={field.hint ? `new-${field.name}-hint` : undefined}
               value={form[field.name]}
               onChange={(event) => setForm({ ...form, [field.name]: event.target.value })}
             />
+            {field.hint && (
+              <p id={`new-${field.name}-hint`} className="m-0 mt-1 text-sm text-muted">
+                {field.hint}
+              </p>
+            )}
           </div>
         ))}
         <div className="sm:col-span-2">
           <RoleCheckboxes value={roles} onChange={setRoles} idPrefix="new-role" />
         </div>
         <div className="sm:col-span-2">
-          <button type="submit" className="btn btn-primary" disabled={busy || roles.length === 0}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={busy || roles.length === 0 || form.password.length < PASSWORD_MIN_LENGTH}
+          >
             {busy ? t("common.saving") : t("admin.users.create")}
           </button>
         </div>
@@ -112,6 +130,8 @@ export function UsersTab() {
   const { data, error, loading, reload } = useApi((signal) => adminApi.users(query, signal), [query]);
 
   const [editing, setEditing] = useState<AdminUser | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminUser | null>(null);
+  const [newPassword, setNewPassword] = useState("");
   const [roles, setRoles] = useState<RoleName[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -122,6 +142,22 @@ export function UsersTab() {
       await adminApi.updateRoles(editing.id, roles);
       toast.success(t("admin.users.rolesSaved"));
       setEditing(null);
+      reload();
+    } catch (caught) {
+      toast.error(describe(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function savePassword() {
+    if (!passwordTarget || newPassword.length < PASSWORD_MIN_LENGTH) return;
+    setBusy(true);
+    try {
+      await adminApi.setPassword(passwordTarget.id, newPassword);
+      toast.success(t("admin.users.passwordSaved"));
+      setPasswordTarget(null);
+      setNewPassword("");
       reload();
     } catch (caught) {
       toast.error(describe(caught));
@@ -193,6 +229,7 @@ export function UsersTab() {
                     <td className="px-3 py-2">
                       {item.displayName ?? "—"}
                       {isSelf && <span className="text-muted"> ({t("admin.users.you")})</span>}
+                      {!item.hasPassword && <span className="text-xs text-danger"> ({t("admin.users.noPassword")})</span>}
                       {item.jobTitle && <div className="text-xs text-muted">{item.jobTitle}</div>}
                     </td>
                     <td className="px-3 py-2 font-mono">{item.externalUserId}</td>
@@ -213,6 +250,16 @@ export function UsersTab() {
                               {t("admin.users.editRoles")}
                             </button>
                           )}
+                          <button
+                            type="button"
+                            className="btn btn-secondary px-2 py-1 text-sm"
+                            onClick={() => {
+                              setPasswordTarget(item);
+                              setNewPassword("");
+                            }}
+                          >
+                            {t("admin.users.setPassword")}
+                          </button>
                           <button type="button" className="btn btn-danger px-2 py-1 text-sm" onClick={() => toggleActive(item)}>
                             {item.isActive ? t("admin.users.deactivate") : t("admin.users.activate")}
                           </button>
@@ -237,6 +284,38 @@ export function UsersTab() {
         onCancel={() => setEditing(null)}
       >
         <RoleCheckboxes value={roles} onChange={setRoles} idPrefix="edit-role" />
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={passwordTarget !== null}
+        title={t("admin.users.passwordTitle", { name: passwordTarget?.displayName ?? passwordTarget?.externalUserId ?? "" })}
+        description={t("admin.users.passwordNote")}
+        confirmLabel={t("common.save")}
+        busy={busy}
+        onConfirm={savePassword}
+        onCancel={() => {
+          setPasswordTarget(null);
+          setNewPassword("");
+        }}
+      >
+        <label htmlFor="reset-password" className="mb-1 block font-semibold">
+          {t("admin.users.password")}
+        </label>
+        <input
+          id="reset-password"
+          type="password"
+          className="field-input"
+          required
+          autoComplete="new-password"
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
+          aria-describedby="reset-password-hint"
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+        />
+        <p id="reset-password-hint" className="m-0 mt-1 text-sm text-muted">
+          {t("admin.users.passwordHint")}
+        </p>
       </ConfirmDialog>
     </div>
   );

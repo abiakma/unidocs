@@ -7,7 +7,6 @@ import type {
   DocumentLanguage,
   DocumentSummary,
   MeResponse,
-  MockIdentity,
   Page,
   RequestStatus,
   RequestView,
@@ -26,7 +25,8 @@ const id = (value: string): string => encodeURIComponent(value);
 export const authApi = {
   me: (signal?: AbortSignal) => api<MeResponse>("/auth/me", { signal }),
   logout: () => api<void>("/auth/logout", { method: "POST" }),
-  mockIdentities: (signal?: AbortSignal) => api<MockIdentity[]>("/auth/mock/identities", { signal }),
+  passwordLogin: (login: string, password: string) =>
+    api<void>("/auth/password-login", { method: "POST", body: { login, password } }),
 };
 
 export const studentApi = {
@@ -67,10 +67,12 @@ export const documentsApi = {
 export const adminApi = {
   users: (search: string, signal?: AbortSignal) =>
     api<AdminUser[]>(`/admin/users${search ? `?search=${encodeURIComponent(search)}` : ""}`, { signal }),
-  createUser: (input: { externalUserId: string; displayName: string; jobTitle: string; email?: string; roles: RoleName[] }) =>
+  createUser: (input: { externalUserId: string; displayName: string; jobTitle: string; email: string; password: string; roles: RoleName[] }) =>
     api<AdminUser>("/admin/users", { method: "POST", body: input }),
   updateRoles: (userId: string, roles: RoleName[]) =>
     api<AdminUser>(`/admin/users/${id(userId)}/roles`, { method: "PATCH", body: { roles } }),
+  setPassword: (userId: string, password: string) =>
+    api<AdminUser>(`/admin/users/${id(userId)}/password`, { method: "PATCH", body: { password } }),
   updateStatus: (userId: string, isActive: boolean) =>
     api<AdminUser>(`/admin/users/${id(userId)}/status`, { method: "PATCH", body: { isActive } }),
   requests: (status: RequestStatus | "", signal?: AbortSignal) =>

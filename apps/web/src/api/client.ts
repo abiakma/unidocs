@@ -63,4 +63,4 @@ export function documentDownloadUrl(documentId: string, inline = false): string 
   return `/api/documents/${encodeURIComponent(documentId)}/download${inline ? "?inline=1" : ""}`;
 }
 
-export const LOGIN_URL = "/api/auth/login";
+export const LOGIN_PATH = "/login";
