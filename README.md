@@ -10,7 +10,7 @@ Everything runs locally with fictional data. Login is real (password), the unive
 
 | Integration | Now | Later |
 | --- | --- | --- |
-| Login | Full name (students) or email (staff) + password, stored as a scrypt hash ([docs](docs/authentication-flow.md)) | Official Platonus SSO |
+| Login | `Surname_Name` (students) or email (staff) + password, stored as a scrypt hash ([docs](docs/authentication-flow.md)) | Official Platonus SSO |
 | Student data | Fictional students | Official Platonus API, read-only ([docs](docs/platonus-integration.md)) |
 | Digital signature | **TEST / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
 
@@ -18,7 +18,7 @@ The API refuses to start in production while a mock integration is enabled.
 
 ## Main users
 
-- **Students**: log in with their full name and password, see their academic profile, request certificates, track progress, download PDFs.
+- **Students**: log in with `Surname_Name` and a password, see their academic profile, request certificates, track progress, download PDFs.
 - **Specialist / Accountant**: approve or reject their step of the approval chain.
 - **Authorized signer**: final approval, document preview, signing.
 - **System administrator**: staff accounts, roles and passwords, approval chain configuration, request overview, revocation, audit log.
@@ -46,13 +46,13 @@ npm run dev
 
 Web: http://localhost:5173 · API: http://localhost:3000/api · Swagger: http://localhost:3000/api/docs
 
-Set `SEED_DEMO_PASSWORD` in both `.env` files before `npm run db:seed`: every fictional demo account gets this password.
+`npm run db:seed` gives every new demo account a **random 4-character password** (letters and digits) and prints the logins and passwords **once**. Only hashes are stored, so save the table. Restarts keep the passwords; run `SEED_RESET_PASSWORDS=true npm run db:seed` to generate new ones.
 
-Then open *Log in* and use the demo password with:
+Then open *Log in* with:
 
 | Who | Login |
 | --- | --- |
-| Student | `Сейітова Айгерім Нұрланқызы` (full name, letter case does not matter) |
+| Student | `Сейітова_Айгерім` (Surname_Name; letter case does not matter, a space also works) |
 | Specialist | `specialist@test.local` |
 | Accountant | `accountant@test.local` |
 | Authorized signer | `signer@test.local` |
@@ -93,7 +93,8 @@ Every push runs the same commands in GitHub Actions ([`.github/workflows/ci.yml`
 
 - **Mock university integrations.** Student data comes from fictional Platonus records. Official Platonus SSO and API access need university documentation and credentials we do not have.
 - **Login differs from the SRS.** The SRS describes Platonus SSO; the system uses its own password login instead. UniDocs never asks for Platonus passwords.
-- **Full names must be unique.** Students log in with their full name, so two students with exactly the same name cannot both use it. A real deployment would need a student ID or email login for them.
+- **Logins must be unique.** Students log in with `Surname_Name`, so two students with the same surname and first name cannot both use it. A real deployment would need a student ID or email login for them.
+- **Demo passwords are short.** The seed creates 4-character passwords, as requested for the demo. That is weak: only the rate limit (10 attempts per minute) protects them. Passwords set by an administrator must have at least 8 characters.
 - **No self-service password change or reset.** Passwords are set by the seed or by an administrator. Student accounts are created by the seed only; there is no admin screen for them yet.
 - **Documents are not legally signed.** The mock signer stamps every PDF with *TEST / NOT LEGALLY SIGNED*. NCALayer / NCA RK signing is not implemented.
 - **Single university.** The system is built for AHEU. There is no multi-university data separation, so a system administrator sees all data.

@@ -2,7 +2,7 @@
 
 ## Principles
 
-- **Students log in with their full name (ФИО), staff with their email**, plus a password that belongs to UniDocs.
+- **Students log in with `Surname_Name` (e.g. `Сейітова_Айгерім`), staff with their email**, plus a password that belongs to UniDocs.
 - UniDocs **never asks for Platonus passwords**. It has no access to them, and collecting another system's password would be phishing. Single sign-on with Platonus stays possible later (see the end of this page).
 - Passwords are stored **only as a one-way scrypt hash**. Nobody, including administrators, can read a password. They can only set a new one.
 - Accounts are never created by logging in. Student accounts come from the seed (an admin screen for creating them is not built yet). Staff accounts are created by an administrator.
@@ -18,10 +18,10 @@ sequenceDiagram
   participant W as Web app
   participant A as API
   participant D as PostgreSQL
-  B->>W: Enter full name or email + password
+  B->>W: Enter Surname_Name or email + password
   W->>A: POST /api/auth/password-login (JSON)
   A->>A: Validate body, rate limit 10/min per client
-  A->>A: Normalize login (case, spaces, ё/е)
+  A->>A: Normalize login (case, spaces/underscores, ё/е)
   A->>D: Find user by login_key
   A->>A: scrypt-verify password (constant time, also for unknown logins)
   alt wrong login, wrong password, no password or deactivated
@@ -39,13 +39,14 @@ sequenceDiagram
 
 | | Students | Staff |
 | --- | --- | --- |
-| Login | Full name, e.g. `Сейітова Айгерім Нұрланқызы` | Email, e.g. `specialist@test.local` |
+| Login | Surname and first name joined by `_`, e.g. `Сейітова_Айгерім` (built from the Platonus full name, without the patronymic) | Email, e.g. `specialist@test.local` |
 | Stored as | `users.login_key` (normalized, unique) | `users.login_key` (normalized, unique) |
-| Password set by | Seed (`SEED_DEMO_PASSWORD`); an administrator can reset it | Administrator when creating the account (or the seed); an administrator can reset it |
+| Password set by | Seed (random 4 characters); an administrator can reset it | Administrator when creating the account (or the seed); an administrator can reset it |
 
-- **Normalization** (`auth/login-key.ts`): Unicode NFC, trimmed, repeated spaces collapsed, lower case, `ё` → `е`. `  СЕЙІТОВА  айгерім нұрланқызы ` and `Сейітова Айгерім Нұрланқызы` are the same login.
-- **Full names are unique in the database.** Two students with exactly the same full name cannot both use it as a login. Real use would need a different login (student ID or email) for such cases. See *Known limitations* in the README.
-- **Hashing** (`auth/password-hash.ts`): scrypt from `node:crypto` with N = 2^15, r = 8, p = 1, a random 16-byte salt and a 64-byte key. Stored as `scrypt$N$r$p$salt$hash`. Passwords must be 8 to 128 characters.
+- **Normalization** (`auth/login-key.ts`): Unicode NFC, trimmed, lower case, `ё` → `е`, any run of spaces or underscores becomes one `_`. `Сейітова_Айгерім`, `сейітова айгерім` and `  СЕЙІТОВА   Айгерім ` are the same login.
+- **Logins are unique in the database.** Two students with the same surname and first name cannot both use `Surname_Name`. Real use would need a different login (student ID or email) for them. See *Known limitations* in the README.
+- **Demo passwords** (`generateDemoPassword`): 4 random characters from `a–z` and `2–9` without look-alikes (`0 o 1 l i`), at least one letter and one digit, made with `crypto.randomInt`. About 900,000 combinations, so they rely on the rate limit; they are for the demo only.
+- **Hashing** (`auth/password-hash.ts`): scrypt from `node:crypto` with N = 2^15, r = 8, p = 1, a random 16-byte salt and a 64-byte key. Stored as `scrypt$N$r$p$salt$hash`. Passwords set through the API must be 8 to 128 characters.
 - **Administrators** set the initial staff password (`POST /api/admin/users`) and can set a new password for anyone (`PATCH /api/admin/users/:id/password`). A reset signs the user out on every device and is audited as `user.password_set`.
 
 ## Protection against attacks
@@ -67,21 +68,21 @@ sequenceDiagram
 
 ## Demo accounts
 
-`npm run db:seed` creates these **fictional** accounts, all with the password from `SEED_DEMO_PASSWORD`:
+`npm run db:seed` creates these **fictional** accounts. Each new account gets a random 4-character password that is printed **once** (only its hash is stored):
 
 | Login | Role | Notes |
 | --- | --- | --- |
-| `Сейітова Айгерім Нұрланқызы` | Student (PL-100001) | ACTIVE, 3rd year |
-| `Жақсыбеков Данияр Ерланұлы` | Student (PL-100002) | ACTIVE |
-| `Құрманғалиева Әлия Бақытжанқызы` | Student (PL-100003) | ACTIVE |
-| `Оспанов Тимур Асқарұлы` | Student (PL-100004) | ACADEMIC_LEAVE (cannot request certificates) |
-| `Ахметова Мадина Серікқызы` | Student (PL-100005) | GRADUATED (graduation certificate only) |
+| `Сейітова_Айгерім` | Student (PL-100001) | ACTIVE, 3rd year |
+| `Жақсыбеков_Данияр` | Student (PL-100002) | ACTIVE |
+| `Құрманғалиева_Әлия` | Student (PL-100003) | ACTIVE |
+| `Оспанов_Тимур` | Student (PL-100004) | ACADEMIC_LEAVE (cannot request certificates) |
+| `Ахметова_Мадина` | Student (PL-100005) | GRADUATED (graduation certificate only) |
 | `specialist@test.local` | SPECIALIST | |
 | `accountant@test.local` | ACCOUNTANT | |
 | `signer@test.local` | AUTHORIZED_SIGNER | |
 | `admin@test.local` | SYSTEM_ADMIN | |
 
-Running the seed again resets these passwords to `SEED_DEMO_PASSWORD`. The seed refuses to run in production.
+Running the seed again keeps existing passwords. `SEED_RESET_PASSWORDS=true npm run db:seed` gives every demo account a new random password. `SEED_DEMO_PASSWORD=...` gives all of them one known password instead (the e2e tests use a random one). The seed refuses to run in production.
 
 ## Future: Platonus SSO
 

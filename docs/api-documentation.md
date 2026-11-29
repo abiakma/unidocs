@@ -24,7 +24,7 @@ Base path: `/api`. Interactive Swagger UI (development only): `http://localhost:
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| POST | `/auth/password-login` | public | Body `{ login, password }` (JSON only). Login = student full name or staff email. `204` + session cookie, `401` "Invalid login or password", `415` for non-JSON, `429` after 10 attempts/min |
+| POST | `/auth/password-login` | public | Body `{ login, password }` (JSON only). Login = student `Surname_Name` or staff email. `204` + session cookie, `401` "Invalid login or password", `415` for non-JSON, `429` after 10 attempts/min |
 | GET | `/auth/login` | public | Platonus SSO redirect. `404` unless `AUTH_PROVIDER=platonus` |
 | GET | `/auth/callback?code&state` | public | SSO callback: verifies `state`, creates the session, redirects to `/dashboard`. `404` unless `AUTH_PROVIDER=platonus` |
 | GET | `/auth/me` | session | Current user and CSRF token |
@@ -87,7 +87,7 @@ A student can have at most 5 requests in progress.
 ```bash
 API=http://localhost:3000/api
 curl -s -c jar -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
-  -d "{\"login\":\"Сейітова Айгерім Нұрланқызы\",\"password\":\"$SEED_DEMO_PASSWORD\"}" $API/auth/password-login
+  -d '{"login":"Сейітова_Айгерім","password":"<password printed by the seed>"}' $API/auth/password-login
 TOKEN=$(curl -s -b jar $API/auth/me | node -pe 'JSON.parse(require("fs").readFileSync(0)).csrfToken')
 curl -s -b jar -X POST -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' \
   -d '{"certificateType":"ENROLLMENT_CERTIFICATE","purpose":"BANK","language":"KK"}' $API/requests

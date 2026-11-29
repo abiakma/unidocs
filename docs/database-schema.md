@@ -98,7 +98,7 @@ Every person who can log in: students (created on first Platonus login) and staf
 | `email` | `TEXT` | NULL | Contact e-mail (validated as e-mail, ≤ 200) |
 | `display_name` | `TEXT` | NULL | Staff only: full name printed under signatures (2–150 chars). NULL for students — their name comes from Platonus |
 | `job_title` | `TEXT` | NULL | Staff only: designation printed on PDFs and the public verification page |
-| `login_key` | `TEXT` | NULL, **UNIQUE** | Normalized login: full name for students, email for staff (lower case, single spaces). Added by migration `20261129120000_password_login` |
+| `login_key` | `TEXT` | NULL, **UNIQUE** | Normalized login: `Surname_Name` for students, email for staff (lower case, spaces and underscores become one `_`). Added by migration `20261129120000_password_login` |
 | `password_hash` | `TEXT` | NULL | scrypt hash `scrypt$N$r$p$salt$hash`. The password itself is never stored. NULL = the account cannot log in with a password |
 | `is_active` | `BOOLEAN` | NOT NULL, DEFAULT `true` | Soft deactivation; inactive users cannot log in. Users are deactivated, never deleted |
 | `created_at` | `TIMESTAMP(3)` | NOT NULL, DEFAULT `CURRENT_TIMESTAMP` | Creation time |

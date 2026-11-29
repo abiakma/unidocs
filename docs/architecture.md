@@ -64,7 +64,7 @@ The external systems sit behind interfaces, chosen by environment variables. Log
 
 | Variable | Interface | Now | When officially integrated |
 | --- | --- | --- | --- |
-| `AUTH_PROVIDER` | `AuthProvider` (SSO only) | `local` (full name / email + password) | `platonus` |
+| `AUTH_PROVIDER` | `AuthProvider` (SSO only) | `local` (`Surname_Name` / email + password) | `platonus` |
 | `STUDENT_DATA_PROVIDER` | `StudentDataProvider` | `mock` | `platonus` |
 | `SIGNING_PROVIDER` | `SigningProvider` | `mock` | `official` |
 

@@ -14,11 +14,11 @@ cp .env apps/api/.env             # the API and Prisma read apps/api/.env
 npm run db:up                     # PostgreSQL 17 on 127.0.0.1:5432
 npm run prisma:generate -w apps/api
 npm run db:migrate
-npm run db:seed                   # roles, workflow, fictional students and staff (password: SEED_DEMO_PASSWORD)
+npm run db:seed                   # roles, workflow, fictional students and staff; prints their random passwords once
 npm run dev                       # API on :3000, web on :5173
 ```
 
-Open http://localhost:5173 → *Log in* → enter a student's full name (e.g. `Сейітова Айгерім Нұрланқызы`) or a staff email (e.g. `admin@test.local`) and the `SEED_DEMO_PASSWORD` from your `.env`. All demo accounts are listed in [authentication-flow.md](authentication-flow.md#demo-accounts).
+Open http://localhost:5173 → *Log in* → enter a student login (e.g. `Сейітова_Айгерім`) or a staff email (e.g. `admin@test.local`) and the password the seed printed. All demo accounts are listed in [authentication-flow.md](authentication-flow.md#demo-accounts).
 
 Swagger UI: http://localhost:3000/api/docs
 
@@ -90,7 +90,7 @@ Browser ──HTTPS──▶ Render ──▶ container :PORT
 
 With `NODE_ENV=production` the API refuses to start while the mock student data or mock signing are enabled. This is a deliberate safety rule, and the real Platonus and NCALayer integrations are not available. The demo therefore runs in development mode. This means:
 
-- Logging in needs the demo password (`SEED_DEMO_PASSWORD`). **Everyone who knows it can log in as any fictional user, including the system administrator.** Give it only to the people who should see the demo, and do not enter real personal data.
+- Logging in needs the demo passwords. On the first start the seed prints a random 4-character password for every demo account in the Render **Logs**; later restarts keep them. **Everyone who has a password can use that account, including the system administrator.** Share them only with the people who should see the demo, and do not enter real personal data.
 - Swagger UI is public at `/api/docs`.
 - Production checks are not enforced. Set `COOKIE_SECURE=true` yourself (see below).
 - Every PDF is marked *TEST / NOT LEGALLY SIGNED*.
@@ -119,14 +119,15 @@ With `NODE_ENV=production` the API refuses to start while the mock student data 
    | `COOKIE_SECURE` | `true` |
    | `TRUST_PROXY_HOPS` | `1` |
    | `RUN_DEMO_SEED` | `true` (creates the fictional students, staff and the approval chain) |
-   | `SEED_DEMO_PASSWORD` | A password of your choice, at least 8 characters (keep it secret). Every demo account gets it |
+   | `SEED_DEMO_PASSWORD` | *(optional)* Leave empty for random per-account passwords (printed in the Logs on the first start). If set, every demo account gets this one password |
 
    Do not set `API_PORT`: Render provides `PORT`. Leave the other integration variables at their defaults (`AUTH_PROVIDER=local`, the others `mock`).
 
 4. **Deploy** and follow the build log. The first build takes several minutes.
 5. **Check:**
    - `https://YOUR_APP.onrender.com/api/health` returns `{"status":"ok"}`.
-   - Run through the main journey: log in as `Сейітова Айгерім Нұрланқызы` → request a certificate → approve as `specialist@test.local` and `accountant@test.local` → sign as `signer@test.local` → download the PDF as the student → open the QR link on another device. Every account uses `SEED_DEMO_PASSWORD`.
+   - Open *Logs* and copy the table of demo logins and passwords printed by the seed.
+   - Run through the main journey: log in as `Сейітова_Айгерім` → request a certificate → approve as `specialist@test.local` and `accountant@test.local` → sign as `signer@test.local` → download the PDF as the student → open the QR link on another device.
    - Redeploy, then confirm the request is still there (it is stored in PostgreSQL).
 
 ### Free-plan limits

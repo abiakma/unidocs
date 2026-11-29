@@ -42,9 +42,9 @@ AI output was treated as a draft. Each change went through these steps:
 
 ### Login with Platonus passwords was not built
 
-- **Request:** students should log in with their full name and the password they use in Platonus.
+- **Request:** students should log in with their name and the password they use in Platonus.
 - **Check:** UniDocs has no access to Platonus passwords. Asking students to type their Platonus password into another site would be credential collection (phishing) and against university rules.
-- **Decision:** students log in with their full name and a separate UniDocs password, stored only as a scrypt hash. Platonus SSO stays as the documented future option. The change from the SRS is written down in [`authentication-flow.md`](authentication-flow.md).
+- **Decision:** students log in with `Surname_Name` and a separate UniDocs password, stored only as a scrypt hash. Platonus SSO stays as the documented future option. The change from the SRS is written down in [`authentication-flow.md`](authentication-flow.md).
 - **Verified by:** API e2e tests (wrong password and unknown login give the same answer, rate limit, JSON only, the hash never contains the password), web tests, and logging in through the real login page in a browser.
 
 ### Wording corrected: a hash is not encryption
