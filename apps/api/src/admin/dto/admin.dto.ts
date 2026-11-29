@@ -18,6 +18,7 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../../auth/password-hash.js";
 import { CertificateType, RequestStatus, RoleName } from "../../generated/prisma/enums.js";
 import { APPROVER_ROLES, MAX_WORKFLOW_STEPS } from "../../workflow/workflow-rules.js";
 
@@ -69,11 +70,17 @@ export class CreateStaffUserDto {
   @Matches(PLAIN_TEXT)
   jobTitle!: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiProperty({ description: "Used as the login" })
+  @Transform(trim)
   @IsEmail()
   @MaxLength(200)
-  email?: string;
+  email!: string;
+
+  @ApiProperty({ format: "password", minLength: PASSWORD_MIN_LENGTH, description: "Initial password; tell it to the user securely" })
+  @IsString()
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  password!: string;
 
   @ApiProperty({ enum: STAFF_ROLE_NAMES, isArray: true })
   @IsArray()
@@ -81,6 +88,14 @@ export class CreateStaffUserDto {
   @ArrayMaxSize(4)
   @IsIn(STAFF_ROLE_NAMES, { each: true })
   roles!: RoleName[];
+}
+
+export class SetPasswordDto {
+  @ApiProperty({ format: "password", minLength: PASSWORD_MIN_LENGTH })
+  @IsString()
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  password!: string;
 }
 
 export class WorkflowStepDto {

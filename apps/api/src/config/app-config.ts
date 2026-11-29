@@ -3,7 +3,8 @@ import path from "node:path";
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 export type NodeEnv = "development" | "production" | "test";
-export type AuthProviderKind = "mock" | "platonus";
+// local = full name / email + password stored as a hash. platonus = official SSO (disabled until documented).
+export type AuthProviderKind = "local" | "platonus";
 export type StudentDataProviderKind = "mock" | "platonus";
 export type SigningProviderKind = "mock" | "official";
 
@@ -101,7 +102,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     storageDir: path.resolve(env.STORAGE_DIR?.trim() || "./storage"),
     webDistDir: env.WEB_DIST_DIR?.trim() ? path.resolve(env.WEB_DIST_DIR.trim()) : null,
     certificateValidityDays: integer(env, "CERTIFICATE_VALIDITY_DAYS", 90, 1, 3650),
-    authProvider: oneOf(env, "AUTH_PROVIDER", ["mock", "platonus"], "mock"),
+    authProvider: oneOf(env, "AUTH_PROVIDER", ["local", "platonus"], "local"),
     studentDataProvider: oneOf(env, "STUDENT_DATA_PROVIDER", ["mock", "platonus"], "mock"),
     signingProvider: oneOf(env, "SIGNING_PROVIDER", ["mock", "official"], "mock"),
     platonus: {
@@ -125,7 +126,6 @@ export function assertProductionSafe(config: AppConfig): void {
   if (config.nodeEnv !== "production") return;
 
   const problems: string[] = [];
-  if (config.authProvider === "mock") problems.push("AUTH_PROVIDER=mock");
   if (config.studentDataProvider === "mock") problems.push("STUDENT_DATA_PROVIDER=mock");
   if (config.signingProvider === "mock") problems.push("SIGNING_PROVIDER=mock");
   if (!config.cookieSecure) problems.push("COOKIE_SECURE must be true");

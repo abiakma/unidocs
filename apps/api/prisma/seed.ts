@@ -1,10 +1,16 @@
-// Development seed: roles, the default approval workflow and FICTIONAL staff accounts.
-// Students are not seeded: they are created on their first (mock) Platonus login.
+// Development seed: roles, the default approval workflow and FICTIONAL student and staff accounts.
+// Students log in with their full name, staff with their email. Every demo account gets the
+// password from SEED_DEMO_PASSWORD (never hardcoded). Re-running the seed resets those passwords.
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { normalizeLoginKey } from "../src/auth/login-key.js";
+import { hashPassword, PASSWORD_MIN_LENGTH } from "../src/auth/password-hash.js";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import type { RoleName } from "../src/generated/prisma/enums.js";
+import { MOCK_STUDENTS } from "../src/students/providers/mock-students.js";
 import { DEFAULT_WORKFLOW } from "../src/workflow/workflow-rules.js";
+
+const AUTH_PROVIDER = "local";
 
 const ROLES: RoleName[] = ["STUDENT", "SPECIALIST", "ACCOUNTANT", "AUTHORIZED_SIGNER", "SYSTEM_ADMIN"];
 
@@ -45,6 +51,10 @@ async function main(): Promise<void> {
   }
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
+  const demoPassword = process.env.SEED_DEMO_PASSWORD ?? "";
+  if (demoPassword.length < PASSWORD_MIN_LENGTH) {
+    throw new Error(`SEED_DEMO_PASSWORD must be set to at least ${PASSWORD_MIN_LENGTH} characters`);
+  }
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
@@ -59,16 +69,32 @@ async function main(): Promise<void> {
       });
     }
 
-    for (const staff of TEST_STAFF) {
+    const passwordHash = await hashPassword(demoPassword);
+
+    const studentRole = await prisma.role.findUniqueOrThrow({ where: { name: "STUDENT" } });
+    for (const student of MOCK_STUDENTS) {
+      const loginKey = normalizeLoginKey(student.fullName);
       const user = await prisma.user.upsert({
-        where: { authProvider_externalUserId: { authProvider: "mock", externalUserId: staff.externalUserId } },
-        update: { displayName: staff.displayName, jobTitle: staff.jobTitle, email: staff.email },
+        where: { authProvider_externalUserId: { authProvider: AUTH_PROVIDER, externalUserId: student.externalStudentId } },
+        update: { loginKey, passwordHash },
+        create: { authProvider: AUTH_PROVIDER, externalUserId: student.externalStudentId, loginKey, passwordHash },
+      });
+      await prisma.userRole.createMany({ data: [{ userId: user.id, roleId: studentRole.id }], skipDuplicates: true });
+    }
+
+    for (const staff of TEST_STAFF) {
+      const loginKey = normalizeLoginKey(staff.email);
+      const user = await prisma.user.upsert({
+        where: { authProvider_externalUserId: { authProvider: AUTH_PROVIDER, externalUserId: staff.externalUserId } },
+        update: { displayName: staff.displayName, jobTitle: staff.jobTitle, email: staff.email, loginKey, passwordHash },
         create: {
-          authProvider: "mock",
+          authProvider: AUTH_PROVIDER,
           externalUserId: staff.externalUserId,
           displayName: staff.displayName,
           jobTitle: staff.jobTitle,
           email: staff.email,
+          loginKey,
+          passwordHash,
         },
       });
       const roles = await prisma.role.findMany({ where: { name: { in: staff.roles } } });
@@ -78,7 +104,9 @@ async function main(): Promise<void> {
       });
     }
 
-    console.log(`Seeded ${ROLES.length} roles, default workflow and ${TEST_STAFF.length} fictional staff accounts.`);
+    console.log(
+      `Seeded ${ROLES.length} roles, default workflow, ${MOCK_STUDENTS.length} fictional students and ${TEST_STAFF.length} fictional staff accounts.`,
+    );
   } finally {
     await prisma.$disconnect();
   }
