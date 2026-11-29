@@ -24,11 +24,11 @@ Base path: `/api`. Interactive Swagger UI (development only): `http://localhost:
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/auth/login` | public | Redirects to Platonus SSO (mock login page in development) |
-| GET | `/auth/callback?code&state` | public | Verifies `state`, creates the session, redirects to `/dashboard` |
+| POST | `/auth/password-login` | public | Body `{ login, password }` (JSON only). Login = student full name or staff email. `204` + session cookie, `401` "Invalid login or password", `415` for non-JSON, `429` after 10 attempts/min |
+| GET | `/auth/login` | public | Platonus SSO redirect. `404` unless `AUTH_PROVIDER=platonus` |
+| GET | `/auth/callback?code&state` | public | SSO callback: verifies `state`, creates the session, redirects to `/dashboard`. `404` unless `AUTH_PROVIDER=platonus` |
 | GET | `/auth/me` | session | Current user and CSRF token |
 | POST | `/auth/logout` | session | Deletes the session (`204`) |
-| GET | `/auth/mock/identities` | public, dev only | Fictional test identities (`404` unless `AUTH_PROVIDER=mock`) |
 
 ## Students
 
@@ -71,7 +71,8 @@ A student can have at most 5 requests in progress.
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/admin/users?search&role` | List users |
-| POST | `/admin/users` | Provision a staff account |
+| POST | `/admin/users` | Provision a staff account. Body includes `email` (the login) and initial `password` (8–128) |
+| PATCH | `/admin/users/:id/password` | Body `{ password }` (8–128). Sets a new password and ends all of the user's sessions |
 | PATCH | `/admin/users/:id/roles` | Replace staff roles. Never your own; never on student accounts; never `STUDENT` |
 | PATCH | `/admin/users/:id/status` | Activate/deactivate (not yourself); deactivation ends the user's sessions |
 | GET | `/admin/audit-logs?page&pageSize&action&entityType` | Audit log, newest first |
@@ -85,8 +86,8 @@ A student can have at most 5 requests in progress.
 
 ```bash
 API=http://localhost:3000/api
-LOC=$(curl -s -c jar -b jar -o /dev/null -w '%{redirect_url}' $API/auth/login)
-curl -s -c jar -b jar -o /dev/null "$API/auth/callback?code=PL-100001&state=${LOC##*state=}"
+curl -s -c jar -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
+  -d "{\"login\":\"Сейітова Айгерім Нұрланқызы\",\"password\":\"$SEED_DEMO_PASSWORD\"}" $API/auth/password-login
 TOKEN=$(curl -s -b jar $API/auth/me | node -pe 'JSON.parse(require("fs").readFileSync(0)).csrfToken')
 curl -s -b jar -X POST -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' \
   -d '{"certificateType":"ENROLLMENT_CERTIFICATE","purpose":"BANK","language":"KK"}' $API/requests

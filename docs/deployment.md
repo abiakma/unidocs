@@ -14,11 +14,11 @@ cp .env apps/api/.env             # the API and Prisma read apps/api/.env
 npm run db:up                     # PostgreSQL 17 on 127.0.0.1:5432
 npm run prisma:generate -w apps/api
 npm run db:migrate
-npm run db:seed                   # roles, default workflow, fictional staff
+npm run db:seed                   # roles, workflow, fictional students and staff (password: SEED_DEMO_PASSWORD)
 npm run dev                       # API on :3000, web on :5173
 ```
 
-Open http://localhost:5173 → *Log in with Platonus* → choose a fictional identity on the mock login page.
+Open http://localhost:5173 → *Log in* → enter a student's full name (e.g. `Сейітова Айгерім Нұрланқызы`) or a staff email (e.g. `admin@test.local`) and the `SEED_DEMO_PASSWORD` from your `.env`. All demo accounts are listed in [authentication-flow.md](authentication-flow.md#demo-accounts).
 
 Swagger UI: http://localhost:3000/api/docs
 
@@ -44,7 +44,7 @@ The API refuses to start in production unless the first four items are met.
 - [ ] `AUTH_PROVIDER=platonus`, `STUDENT_DATA_PROVIDER=platonus`, `SIGNING_PROVIDER=official` — implemented and approved (see the integration docs)
 - [ ] `COOKIE_SECURE=true`
 - [ ] `VERIFICATION_BASE_URL=https://certificate.aheu.kz` (or the approved domain)
-- [ ] `NODE_ENV=production` (also disables Swagger UI and the mock login)
+- [ ] `NODE_ENV=production` (also disables Swagger UI and the demo seed)
 - [ ] HTTPS everywhere; serve the web build (`apps/web/dist`) and proxy `/api` to the API on the **same origin**
 - [ ] `TRUST_PROXY_HOPS` set to the number of reverse proxies
 - [ ] Secrets (`DATABASE_URL`, Platonus credentials) from a secret store, never committed
@@ -88,9 +88,9 @@ Browser ──HTTPS──▶ Render ──▶ container :PORT
 
 ### Why `NODE_ENV=development`
 
-With `NODE_ENV=production` the API refuses to start while the mock login, mock student data or mock signing are enabled. This is a deliberate safety rule, and the real Platonus and NCALayer integrations are not available. The demo therefore runs in development mode. This means:
+With `NODE_ENV=production` the API refuses to start while the mock student data or mock signing are enabled. This is a deliberate safety rule, and the real Platonus and NCALayer integrations are not available. The demo therefore runs in development mode. This means:
 
-- **Anyone with the URL can log in as any fictional user, including the system administrator**, and change the demo data. Do not enter real personal data.
+- Logging in needs the demo password (`SEED_DEMO_PASSWORD`). **Everyone who knows it can log in as any fictional user, including the system administrator.** Give it only to the people who should see the demo, and do not enter real personal data.
 - Swagger UI is public at `/api/docs`.
 - Production checks are not enforced. Set `COOKIE_SECURE=true` yourself (see below).
 - Every PDF is marked *TEST / NOT LEGALLY SIGNED*.
@@ -118,14 +118,15 @@ With `NODE_ENV=production` the API refuses to start while the mock login, mock s
    | `VERIFICATION_BASE_URL` | `https://YOUR_APP.onrender.com` |
    | `COOKIE_SECURE` | `true` |
    | `TRUST_PROXY_HOPS` | `1` |
-   | `RUN_DEMO_SEED` | `true` (creates the fictional staff accounts and the approval chain) |
+   | `RUN_DEMO_SEED` | `true` (creates the fictional students, staff and the approval chain) |
+   | `SEED_DEMO_PASSWORD` | A password of your choice, at least 8 characters (keep it secret). Every demo account gets it |
 
-   Do not set `API_PORT`: Render provides `PORT`. Leave the integration variables at their defaults (`mock`).
+   Do not set `API_PORT`: Render provides `PORT`. Leave the other integration variables at their defaults (`AUTH_PROVIDER=local`, the others `mock`).
 
 4. **Deploy** and follow the build log. The first build takes several minutes.
 5. **Check:**
    - `https://YOUR_APP.onrender.com/api/health` returns `{"status":"ok"}`.
-   - Run through the main journey: log in as `PL-100001` → request a certificate → approve as `staff-specialist` and `staff-accountant` → sign as `staff-signer` → download the PDF as the student → open the QR link on another device.
+   - Run through the main journey: log in as `Сейітова Айгерім Нұрланқызы` → request a certificate → approve as `specialist@test.local` and `accountant@test.local` → sign as `signer@test.local` → download the PDF as the student → open the QR link on another device. Every account uses `SEED_DEMO_PASSWORD`.
    - Redeploy, then confirm the request is still there (it is stored in PostgreSQL).
 
 ### Free-plan limits
