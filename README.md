@@ -6,22 +6,22 @@ Examples of supported documents: enrollment certificate, student status letter, 
 
 ## Status
 
-Everything runs locally with **mock integrations** and fictional data:
+Everything runs locally with fictional data. Login is real (password), the university integrations are mocks:
 
 | Integration | Now | Later |
 | --- | --- | --- |
-| Login | Mock Platonus login with fictional identities | Official Platonus SSO ([docs](docs/authentication-flow.md)) |
+| Login | `Surname_Name` (students) or email (staff) + password, stored as a scrypt hash ([docs](docs/authentication-flow.md)) | Official Platonus SSO |
 | Student data | Fictional students | Official Platonus API, read-only ([docs](docs/platonus-integration.md)) |
 | Digital signature | **TEST / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
 
-The API refuses to start in production while any mock is enabled.
+The API refuses to start in production while a mock integration is enabled.
 
 ## Main users
 
-- **Students**: log in with Platonus, see their academic profile, request certificates, track progress, download PDFs.
+- **Students**: log in with `Surname_Name` and a password, see their academic profile, request certificates, track progress, download PDFs.
 - **Specialist / Accountant**: approve or reject their step of the approval chain.
 - **Authorized signer**: final approval, document preview, signing.
-- **System administrator**: staff accounts and roles, approval chain configuration, request overview, revocation, audit log.
+- **System administrator**: staff accounts, roles and passwords, approval chain configuration, request overview, revocation, audit log.
 - **Verifiers** (employers, embassies…): public QR verification page, no login.
 
 ## Technology
@@ -46,7 +46,19 @@ npm run dev
 
 Web: http://localhost:5173 · API: http://localhost:3000/api · Swagger: http://localhost:3000/api/docs
 
-Then: *Log in with Platonus* → pick **PL-100001** → request a certificate → log in as `staff-specialist`, `staff-accountant`, `staff-signer` to approve and sign → download the PDF as the student → scan the QR code.
+`npm run db:seed` gives every new demo account a **random 4-character password** (letters and digits) and prints the logins and passwords **once**. Only hashes are stored, so save the table. Restarts keep the passwords; run `SEED_RESET_PASSWORDS=true npm run db:seed` to generate new ones.
+
+Then open *Log in* with:
+
+| Who | Login |
+| --- | --- |
+| Student | `Сейітова_Айгерім` (Surname_Name; letter case does not matter, a space also works) |
+| Specialist | `specialist@test.local` |
+| Accountant | `accountant@test.local` |
+| Authorized signer | `signer@test.local` |
+| Administrator | `admin@test.local` |
+
+Request a certificate as the student → approve as specialist and accountant → sign as signer → download the PDF as the student → scan the QR code. All demo accounts: [docs/authentication-flow.md](docs/authentication-flow.md#demo-accounts).
 
 ## Testing
 
@@ -69,6 +81,7 @@ Every push runs the same commands in GitHub Actions ([`.github/workflows/ci.yml`
 ## Security
 
 - **Authorization is checked on the backend.** Role guards protect every staff and admin route. Students can only see their own requests and documents: another student's ID returns `404`, which also hides whether the record exists.
+- **Passwords** are stored only as scrypt hashes with a random salt and are never logged or returned. Login allows 10 attempts per minute per client, gives one message for every failure and accepts JSON only (against login CSRF). Details: [docs/authentication-flow.md](docs/authentication-flow.md#protection-against-attacks).
 - **Sessions** are stored server-side. The cookie is `httpOnly` and `SameSite=Lax`, and only a SHA-256 hash of the token is kept in the database. State-changing requests need an `X-CSRF-Token` header.
 - **Input validation**: DTOs use `class-validator` with `whitelist`, so unknown fields are rejected.
 - **Hardening**: `helmet` security headers, rate limiting (120 requests per minute per client), audit log of staff actions.
@@ -78,12 +91,16 @@ Every push runs the same commands in GitHub Actions ([`.github/workflows/ci.yml`
 
 ## Known limitations
 
-- **Mock integrations only.** Login and student data use fictional Platonus identities. Official Platonus SSO and API access need university documentation and credentials we do not have.
+- **Mock university integrations.** Student data comes from fictional Platonus records. Official Platonus SSO and API access need university documentation and credentials we do not have.
+- **Login differs from the SRS.** The SRS describes Platonus SSO; the system uses its own password login instead. UniDocs never asks for Platonus passwords.
+- **Logins must be unique.** Students log in with `Surname_Name`, so two students with the same surname and first name cannot both use it. A real deployment would need a student ID or email login for them.
+- **Demo passwords are short.** The seed creates 4-character passwords, as requested for the demo. That is weak: only the rate limit (10 attempts per minute) protects them. Passwords set by an administrator must have at least 8 characters.
+- **No self-service password change or reset.** Passwords are set by the seed or by an administrator. Student accounts are created by the seed only; there is no admin screen for them yet.
 - **Documents are not legally signed.** The mock signer stamps every PDF with *TEST / NOT LEGALLY SIGNED*. NCALayer / NCA RK signing is not implemented.
 - **Single university.** The system is built for AHEU. There is no multi-university data separation, so a system administrator sees all data.
 - **No email or push notifications.** Students follow progress on their dashboard.
 - **Local file storage.** PDFs are saved on the API server's disk (`STORAGE_DIR`), not in object storage, and there is no backup.
-- **Public demo runs in development mode.** The optional Render demo ([guide](docs/deployment.md#demo-deployment-on-render-free)) uses mock login, so anyone with the link can act as any fictional user. Its PDFs are lost on restart and its free database expires after 30 days. A real deployment needs the production checklist in [`docs/deployment.md`](docs/deployment.md).
+- **Public demo runs in development mode.** The optional Render demo ([guide](docs/deployment.md#demo-deployment-on-render-free)) shares one demo password, so everyone who knows it can act as any fictional user. Its PDFs are lost on restart and its free database expires after 30 days. A real deployment needs the production checklist in [`docs/deployment.md`](docs/deployment.md).
 - **AI does not make decisions.** No AI component approves, signs, revokes or edits academic data. See [`docs/ai-usage.md`](docs/ai-usage.md).
 
 ## Database

@@ -137,13 +137,6 @@ export interface VerificationResult {
   } | null;
 }
 
-export interface MockIdentity {
-  id: string;
-  kind: "student" | "staff";
-  label: string;
-  roleHint: RoleName;
-}
-
 export interface AdminUser {
   id: string;
   externalUserId: string;
@@ -152,6 +145,7 @@ export interface AdminUser {
   jobTitle: string | null;
   email: string | null;
   isActive: boolean;
+  hasPassword: boolean;
   roles: RoleName[];
   createdAt: string;
 }

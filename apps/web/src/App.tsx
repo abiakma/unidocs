@@ -5,7 +5,6 @@ import { Layout } from "./components/Layout";
 import { DashboardRedirect } from "./pages/DashboardRedirect";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
-import { MockLoginPage } from "./pages/MockLoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { VerifyPage } from "./pages/VerifyPage";
 
@@ -26,7 +25,6 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
-        <Route path="dev/mock-login" element={<MockLoginPage />} />
         <Route path="dashboard" element={<DashboardRedirect />} />
         <Route path="verify" element={<VerifyPage />} />
         <Route path="verify/:token" element={<VerifyPage />} />

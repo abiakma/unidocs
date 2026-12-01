@@ -40,6 +40,18 @@ AI output was treated as a draft. Each change went through these steps:
 
 - **Decision:** When a student opens another student's request or document, the API returns `404 Not Found`, not `403`. A `403` would confirm that the record exists. The end-to-end tests check this rule.
 
+### Login with Platonus passwords was not built
+
+- **Request:** students should log in with their name and the password they use in Platonus.
+- **Check:** UniDocs has no access to Platonus passwords. Asking students to type their Platonus password into another site would be credential collection (phishing) and against university rules.
+- **Decision:** students log in with `Surname_Name` and a separate UniDocs password, stored only as a scrypt hash. Platonus SSO stays as the documented future option. The change from the SRS is written down in [`authentication-flow.md`](authentication-flow.md).
+- **Verified by:** API e2e tests (wrong password and unknown login give the same answer, rate limit, JSON only, the hash never contains the password), web tests, and logging in through the real login page in a browser.
+
+### Wording corrected: a hash is not encryption
+
+- **Problem:** the first draft of the login page said passwords are stored as an "encrypted hash".
+- **Fix:** hashing is one-way and cannot be decrypted, so the text now says "one-way hash" in all three languages.
+
 <!--
 TODO (student): add 2–3 of your own examples before the defence. For each one:
 - What did the AI generate?

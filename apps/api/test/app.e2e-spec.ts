@@ -10,8 +10,33 @@ import { AppModule } from "../src/app.module.js";
 import { APP_CONFIG, loadConfig } from "../src/config/app-config.js";
 import { configureApp } from "../src/configure-app.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { studentLoginName } from "../src/auth/login-key.js";
+import { MOCK_STUDENTS } from "../src/students/providers/mock-students.js";
 
 const databaseUrl = inject("e2eDatabaseUrl");
+const demoPassword = inject("e2eDemoPassword");
+
+// Login names of the seeded demo accounts: students use Surname_Name, staff their email.
+const STAFF_EMAILS: Record<string, string> = {
+  "staff-specialist": "specialist@test.local",
+  "staff-accountant": "accountant@test.local",
+  "staff-signer": "signer@test.local",
+  "staff-admin": "admin@test.local",
+};
+
+function loginNameFor(identity: string): string {
+  const student = MOCK_STUDENTS.find((item) => item.externalStudentId === identity);
+  const name = student ? studentLoginName(student.fullName) : STAFF_EMAILS[identity];
+  if (!name) throw new Error(`Unknown test identity ${identity}`);
+  return name;
+}
+
+// Each simulated client gets its own address, so the strict login rate limit applies per client.
+let clientCounter = 0;
+function nextClientIp(): string {
+  clientCounter += 1;
+  return `198.51.100.${clientCounter % 250}`;
+}
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -26,12 +51,13 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
   let prisma: PrismaService;
   let storageDir: string;
 
+  function passwordLogin(agent: Agent, login: string, password: string, ip = nextClientIp()): request.Test {
+    return agent.post("/api/auth/password-login").set("X-Forwarded-For", ip).send({ login, password });
+  }
+
   async function login(identity: string): Promise<Session> {
     const agent = request.agent(app.getHttpServer());
-    const start = await agent.get("/api/auth/login").expect(302);
-    const state = new URL(start.headers.location as string).searchParams.get("state");
-    const callback = await agent.get(`/api/auth/callback?code=${identity}&state=${state}`).expect(302);
-    expect(callback.headers.location).toBe("http://localhost:5173/dashboard");
+    await passwordLogin(agent, loginNameFor(identity), demoPassword).expect(204);
     const me = await agent.get("/api/auth/me").expect(200);
     return { agent, csrf: me.body.csrfToken as string, userId: me.body.user.id as string };
   }
@@ -70,7 +96,8 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
       STORAGE_DIR: storageDir,
       WEB_BASE_URL: "http://localhost:5173",
       VERIFICATION_BASE_URL: "http://localhost:5173",
-      AUTH_PROVIDER: "mock",
+      AUTH_PROVIDER: "local",
+      TRUST_PROXY_HOPS: "1",
       STUDENT_DATA_PROVIDER: "mock",
       SIGNING_PROVIDER: "mock",
     });
@@ -95,31 +122,63 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
       await request(app.getHttpServer()).get("/api/requests/my").expect(401);
     });
 
-    it("logs a student in through the mock Platonus flow and sets an HttpOnly cookie", async () => {
+    it("logs a student in with Surname_Name and password and sets an HttpOnly cookie", async () => {
       const agent = request.agent(app.getHttpServer());
-      const start = await agent.get("/api/auth/login").expect(302);
-      expect(start.headers.location).toMatch(/^http:\/\/localhost:5173\/dev\/mock-login\?state=/);
-      const state = new URL(start.headers.location as string).searchParams.get("state");
-      const callback = await agent.get(`/api/auth/callback?code=PL-100003&state=${state}`).expect(302);
-      const cookies = ([] as string[]).concat(callback.headers["set-cookie"] ?? []);
+      const response = await passwordLogin(agent, "Құрманғалиева_Әлия", demoPassword).expect(204);
+      const cookies = ([] as string[]).concat(response.headers["set-cookie"] ?? []);
       expect(cookies.find((cookie) => cookie.startsWith("unidocs_sid="))).toMatch(/HttpOnly/i);
       const me = await agent.get("/api/auth/me").expect(200);
       expect(me.body.user.roles).toEqual(["STUDENT"]);
+      expect(me.body.user.externalUserId).toBe("PL-100003");
     });
 
-    it("rejects a forged login state", async () => {
-      const response = await request(app.getHttpServer()).get("/api/auth/callback?code=staff-admin&state=forged").expect(302);
-      expect(response.headers.location).toBe("http://localhost:5173/login?error=state");
-    });
-
-    it("does not auto-create staff accounts", async () => {
-      await prisma.user.deleteMany({ where: { externalUserId: "staff-accountant-unprovisioned" } });
+    it("ignores letter case and spaces versus underscores in the login", async () => {
       const agent = request.agent(app.getHttpServer());
-      const start = await agent.get("/api/auth/login");
-      const state = new URL(start.headers.location as string).searchParams.get("state");
-      // Unknown to the mock provider and never provisioned → denied.
-      const response = await agent.get(`/api/auth/callback?code=staff-accountant-unprovisioned&state=${state}`).expect(302);
-      expect(response.headers.location).toBe("http://localhost:5173/login?error=denied");
+      await passwordLogin(agent, "  ҚҰРМАНҒАЛИЕВА   әлия ", demoPassword).expect(204);
+      await passwordLogin(request.agent(app.getHttpServer()), "ADMIN@test.local", demoPassword).expect(204);
+    });
+
+    it("gives the same answer for a wrong password and an unknown login, and audits both", async () => {
+      const server = app.getHttpServer();
+      const wrong = await passwordLogin(request.agent(server), "Құрманғалиева_Әлия", "wrong-password").expect(401);
+      const unknown = await passwordLogin(request.agent(server), "Nobody_Nobodyuly", demoPassword).expect(401);
+      expect(wrong.body.message).toBe("Invalid login or password");
+      expect(unknown.body.message).toBe(wrong.body.message);
+      expect(wrong.headers["set-cookie"]).toBeUndefined();
+      const failures = await prisma.auditLog.count({ where: { action: "auth.login_failed" } });
+      expect(failures).toBeGreaterThanOrEqual(2);
+    });
+
+    it("never stores the password in plain text", async () => {
+      const user = await prisma.user.findFirstOrThrow({ where: { externalUserId: "PL-100003" } });
+      expect(user.passwordHash).toMatch(/^scrypt\$/);
+      expect(user.passwordHash).not.toContain(demoPassword);
+    });
+
+    it("validates the login body and accepts JSON only", async () => {
+      const server = app.getHttpServer();
+      await passwordLogin(request.agent(server), "", demoPassword).expect(400);
+      await request(server)
+        .post("/api/auth/password-login")
+        .set("X-Forwarded-For", nextClientIp())
+        .type("form")
+        .send({ login: "admin@test.local", password: demoPassword })
+        .expect(415);
+    });
+
+    it("limits password guessing to 10 attempts per minute per client", async () => {
+      const ip = nextClientIp();
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < 11; attempt++) {
+        const response = await passwordLogin(request.agent(app.getHttpServer()), "admin@test.local", "guess", ip);
+        statuses.push(response.status);
+      }
+      expect(statuses.slice(0, 10).every((status) => status === 401)).toBe(true);
+      expect(statuses[10]).toBe(429);
+    });
+
+    it("keeps the SSO endpoints disabled while local login is used", async () => {
+      await request(app.getHttpServer()).get("/api/auth/login").expect(404);
     });
 
     it("requires a CSRF token for state-changing requests and ends the session on logout", async () => {
@@ -263,6 +322,44 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
   });
 
   describe("administration", () => {
+    it("creates a staff account that logs in with email and password, and resets its password", async () => {
+      const admin = await login("staff-admin");
+      const server = app.getHttpServer();
+      await admin.agent
+        .post("/api/admin/users")
+        .set("X-CSRF-Token", admin.csrf)
+        .send({ externalUserId: "e2e-specialist", displayName: "E2E Маман", jobTitle: "Маман", email: "e2e@test.local", roles: ["SPECIALIST"], password: "short" })
+        .expect(400);
+      const created = await admin.agent
+        .post("/api/admin/users")
+        .set("X-CSRF-Token", admin.csrf)
+        .send({ externalUserId: "e2e-specialist", displayName: "E2E Маман", jobTitle: "Маман", email: "e2e@test.local", roles: ["SPECIALIST"], password: "first-password-1" })
+        .expect(201);
+      expect(created.body.hasPassword).toBe(true);
+      expect(created.body).not.toHaveProperty("passwordHash");
+
+      const staff = request.agent(server);
+      await passwordLogin(staff, "e2e@test.local", "first-password-1").expect(204);
+      await staff.get("/api/auth/me").expect(200);
+
+      await admin.agent
+        .patch(`/api/admin/users/${created.body.id as string}/password`)
+        .set("X-CSRF-Token", admin.csrf)
+        .send({ password: "second-password-2" })
+        .expect(200);
+      // The reset signs the user out and the old password stops working.
+      await staff.get("/api/auth/me").expect(401);
+      await passwordLogin(request.agent(server), "e2e@test.local", "first-password-1").expect(401);
+      await passwordLogin(request.agent(server), "e2e@test.local", "second-password-2").expect(204);
+
+      await admin.agent
+        .patch(`/api/admin/users/${created.body.id as string}/status`)
+        .set("X-CSRF-Token", admin.csrf)
+        .send({ isActive: false })
+        .expect(200);
+      await passwordLogin(request.agent(server), "e2e@test.local", "second-password-2").expect(401);
+    });
+
     it("never lets an administrator change their own roles or status", async () => {
       const admin = await login("staff-admin");
       await admin.agent

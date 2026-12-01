@@ -1,8 +1,19 @@
-import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { AuditAction, AuditService } from "../audit/audit.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { STUDENT_DATA_PROVIDER, type StudentDataProvider } from "../students/student-data.types.js";
+import { normalizeLoginKey } from "./login-key.js";
+import { dummyPasswordHash, verifyPassword } from "./password-hash.js";
 import type { ExternalIdentity } from "./providers/auth-provider.types.js";
+
+export type PasswordLoginFailure = "unknown_login" | "no_password" | "wrong_password" | "inactive";
+
+// One message for every failure, so the response never reveals whether a login exists.
+export class InvalidCredentialsException extends UnauthorizedException {
+  constructor(readonly reason: PasswordLoginFailure) {
+    super("Invalid login or password");
+  }
+}
 
 export interface ResolvedUser {
   id: string;
@@ -16,6 +27,26 @@ export class AuthService {
     private readonly audit: AuditService,
     @Inject(STUDENT_DATA_PROVIDER) private readonly students: StudentDataProvider,
   ) {}
+
+  /**
+   * Local login: student full name or staff email + password.
+   * Accounts are never created here; students come from the seed or an administrator.
+   */
+  async verifyPasswordLogin(login: string, password: string): Promise<ResolvedUser> {
+    const user = await this.prisma.user.findUnique({
+      where: { loginKey: normalizeLoginKey(login) },
+      include: { roles: { include: { role: true } } },
+    });
+
+    // Always run one hash comparison so unknown logins take as long as wrong passwords.
+    const matches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash()));
+
+    if (!user) throw new InvalidCredentialsException("unknown_login");
+    if (!user.passwordHash) throw new InvalidCredentialsException("no_password");
+    if (!matches) throw new InvalidCredentialsException("wrong_password");
+    if (!user.isActive) throw new InvalidCredentialsException("inactive");
+    return { id: user.id, roles: user.roles.map((item) => item.role.name) };
+  }
 
   /**
    * Maps a verified external identity to our user.

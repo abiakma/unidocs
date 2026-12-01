@@ -56,15 +56,15 @@ Every request passes through four global guards in order: rate limiting, session
 | `auth/` | Session context and route guard (UI only; the API enforces everything) |
 | `i18n/` | `kk`, `ru`, `en` message files, kept separate from components |
 | `components/` | Layout, status badges, workflow stepper, dialogs, toasts, skeletons |
-| `pages/` | Home, login, mock login, student, staff, signer, admin, verification |
+| `pages/` | Home, login, student, staff, signer, admin, verification |
 
 ## Integration boundaries
 
-The three external systems sit behind interfaces with a mock and an official implementation, chosen by environment variables:
+The external systems sit behind interfaces, chosen by environment variables. Login uses UniDocs' own password check (`local`); Platonus SSO is the planned replacement:
 
-| Variable | Interface | Development | Production |
+| Variable | Interface | Now | When officially integrated |
 | --- | --- | --- | --- |
-| `AUTH_PROVIDER` | `AuthProvider` | `mock` | `platonus` |
+| `AUTH_PROVIDER` | `AuthProvider` (SSO only) | `local` (`Surname_Name` / email + password) | `platonus` |
 | `STUDENT_DATA_PROVIDER` | `StudentDataProvider` | `mock` | `platonus` |
 | `SIGNING_PROVIDER` | `SigningProvider` | `mock` | `official` |
 
