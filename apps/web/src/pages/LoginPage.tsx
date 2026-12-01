@@ -85,13 +85,9 @@ export function LoginPage() {
               required
               maxLength={LOGIN_MAX_LENGTH}
               value={login}
-              aria-describedby="login-hint"
               aria-invalid={errorKey === "login.error.invalid"}
               onChange={(event) => setLogin(event.target.value)}
             />
-            <p id="login-hint" className="m-0 mt-1 text-sm text-muted">
-              {t("login.loginHint")}
-            </p>
           </div>
 
           <div>

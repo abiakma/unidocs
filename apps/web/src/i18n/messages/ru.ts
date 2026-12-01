@@ -123,7 +123,6 @@ export const ru: Messages = {
   "login.button": "Войти",
   "login.staffNote": "Забыли пароль? Обратитесь к системному администратору. Пароль хранится только в виде необратимого хэша.",
   "login.loginLabel": "Логин (Фамилия_Имя) или email",
-  "login.loginHint": "Например: Сейітова_Айгерім. Регистр букв не важен.",
   "login.passwordLabel": "Пароль",
   "login.submitting": "Вход…",
   "login.showPassword": "Показать пароль",

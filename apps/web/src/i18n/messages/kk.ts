@@ -122,7 +122,6 @@ export const kk = {
   "login.button": "Кіру",
   "login.staffNote": "Құпиясөзді ұмытсаңыз, жүйе әкімшісіне хабарласыңыз. Құпиясөз тек қайтымсыз хэш түрінде сақталады.",
   "login.loginLabel": "Логин (Тегі_Аты) немесе email",
-  "login.loginHint": "Мысалы: Сейітова_Айгерім. Бас/кіші әріптердің маңызы жоқ.",
   "login.passwordLabel": "Құпиясөз",
   "login.submitting": "Кіруде…",
   "login.showPassword": "Құпиясөзді көрсету",

@@ -123,7 +123,6 @@ export const en: Messages = {
   "login.button": "Log in",
   "login.staffNote": "Forgot your password? Contact the system administrator. Passwords are stored only as a one-way hash.",
   "login.loginLabel": "Login (Surname_Name) or email",
-  "login.loginHint": "For example: Сейітова_Айгерім. Letter case does not matter.",
   "login.passwordLabel": "Password",
   "login.submitting": "Logging in…",
   "login.showPassword": "Show password",
