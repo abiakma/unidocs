@@ -32,6 +32,18 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...base, PORT: "10000", API_PORT: "3001" }).port).toBe(3001);
   });
 
+  it("falls back to the Render public URL, but explicit URLs win", () => {
+    const onRender = { ...base, RENDER_EXTERNAL_URL: "https://unidocs.onrender.com" };
+    expect(loadConfig(onRender)).toMatchObject({
+      webBaseUrl: "https://unidocs.onrender.com",
+      verificationBaseUrl: "https://unidocs.onrender.com",
+    });
+    expect(loadConfig({ ...onRender, VERIFICATION_BASE_URL: "https://certificate.aheu.kz" }).verificationBaseUrl).toBe(
+      "https://certificate.aheu.kz",
+    );
+    expect(loadConfig(base).webBaseUrl).toBe("http://localhost:5173");
+  });
+
   it("rejects invalid values", () => {
     expect(() => loadConfig({ ...base, SIGNING_PROVIDER: "fake" })).toThrow(ConfigError);
     expect(() => loadConfig({ ...base, AUTH_PROVIDER: "mock" })).toThrow(ConfigError);

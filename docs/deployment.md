@@ -95,7 +95,17 @@ With `NODE_ENV=production` the API refuses to start while the mock student data 
 - Production checks are not enforced. Set `COOKIE_SECURE=true` yourself (see below).
 - Every PDF is marked *TEST / NOT LEGALLY SIGNED*.
 
-### Steps
+### Quick way: Blueprint
+
+[`render.yaml`](../render.yaml) describes the database, the web service and its environment variables.
+
+1. In Render choose *New → Blueprint*, connect the GitHub repository and pick the branch (normally `main`).
+2. Render shows the `unidocs` web service and the `unidocs-db` database (both Free). Click *Deploy Blueprint*.
+3. When the deploy finishes, open the service's *Logs* and copy the table of demo logins and passwords, then continue with step 5 below.
+
+`WEB_BASE_URL` and `VERIFICATION_BASE_URL` are not set in the Blueprint: the API falls back to `RENDER_EXTERNAL_URL`, which Render sets to `https://<service>.onrender.com`.
+
+### Steps (manual)
 
 1. **Database.** In Render, choose *New → PostgreSQL* and select the Free plan. Copy its **Internal Database URL**. The free database **expires after 30 days**.
 2. **Web service.** Choose *New → Web Service*, connect the GitHub repository and the branch (normally `main`). Set:

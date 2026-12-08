@@ -89,13 +89,16 @@ function url(env: Env, name: string, fallback?: string): string {
 export function loadConfig(env: Env = process.env): AppConfig {
   const nodeEnv = oneOf(env, "NODE_ENV", ["development", "production", "test"], "development");
 
+  // Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com); use it when the URLs are not set.
+  const publicUrl = env.RENDER_EXTERNAL_URL?.trim() || "http://localhost:5173";
+
   const config: AppConfig = {
     nodeEnv,
     // API_PORT for local development; PORT is set by hosting platforms such as Render.
     port: integer(env, env.API_PORT?.trim() ? "API_PORT" : "PORT", 3000, 1, 65535),
     databaseUrl: required(env, "DATABASE_URL"),
-    webBaseUrl: url(env, "WEB_BASE_URL", "http://localhost:5173"),
-    verificationBaseUrl: url(env, "VERIFICATION_BASE_URL", "http://localhost:5173"),
+    webBaseUrl: url(env, "WEB_BASE_URL", publicUrl),
+    verificationBaseUrl: url(env, "VERIFICATION_BASE_URL", publicUrl),
     cookieSecure: env.COOKIE_SECURE?.trim() === "true",
     sessionTtlHours: integer(env, "SESSION_TTL_HOURS", 8, 1, 72),
     trustProxyHops: integer(env, "TRUST_PROXY_HOPS", 0, 0, 10),

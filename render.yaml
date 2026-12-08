@@ -1,0 +1,32 @@
+# Render Blueprint for the UniDocs demo (fictional data, mock integrations).
+# Render → New → Blueprint → pick this repository. See docs/deployment.md.
+services:
+  - type: web
+    name: unidocs
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Mock integrations are refused in production mode, so the demo runs in development mode.
+      - key: NODE_ENV
+        value: development
+      - key: DATABASE_URL
+        fromDatabase:
+          name: unidocs-db
+          property: connectionString
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      # Creates the fictional demo accounts; their random passwords are printed once in the Logs.
+      - key: RUN_DEMO_SEED
+        value: "true"
+      # WEB_BASE_URL and VERIFICATION_BASE_URL default to Render's RENDER_EXTERNAL_URL.
+
+databases:
+  - name: unidocs-db
+    plan: free
+    databaseName: unidocs
+    user: unidocs
