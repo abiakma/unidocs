@@ -57,7 +57,7 @@ Requirement keywords: **shall** = mandatory and testable; **should** = target, v
 | --- | --- | --- |
 | Platonus SSO | `AuthProvider` | `MockAuthProvider` with fictional identities |
 | Platonus student API | `StudentDataProvider` | `MockStudentDataProvider` |
-| NCALayer / NCA RK digital signature | `SigningProvider` | `MockSigningProvider` (documents marked *TEST / NOT LEGALLY SIGNED*) |
+| NCALayer / NCA RK digital signature | `SigningProvider` | `MockSigningProvider` (documents marked *DEMO / NOT LEGALLY SIGNED*) |
 
 ---
 

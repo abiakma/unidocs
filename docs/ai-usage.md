@@ -40,6 +40,27 @@ AI output was treated as a draft. Each change went through these steps:
 
 - **Decision:** When a student opens another student's request or document, the API returns `404 Not Found`, not `403`. A `403` would confirm that the record exists. The end-to-end tests check this rule.
 
+### Frontend tests failing with "Invalid Chai property"
+
+- **Problem:** On Node 24 the staff dashboard tests failed with `Invalid Chai property: toBeInTheDocument`. One test file passed when run alone, so the failure was easy to miss.
+- **Check:** The `@testing-library/jest-dom/vitest` side-effect import did not register the matchers under Vitest 5.
+- **Fix:** Registered the matchers explicitly with `expect.extend(matchers)` in [`apps/web/src/test/setup.ts`](../apps/web/src/test/setup.ts). All 9 web tests pass (commit `fix(web): register jest-dom matchers explicitly in test setup`).
+
+### Docker demo stack reusing the development database
+
+- **Problem:** The first version of `deploy/compose.yaml` used the Compose project name `unidocs`, the same as the local development `docker-compose.yml`. On the first run it attached to the development database volume. No data was written because the password differed.
+- **Fix:** Renamed the project to `unidocs-demo` and checked that the volumes are separate.
+
+### Platonus simulator unreachable inside containers
+
+- **Problem:** The simulator was hard-wired to listen on `127.0.0.1`, so the API container could not reach it.
+- **Fix:** Added `PLATONUS_SIM_HOST` (default `127.0.0.1`); the Compose file sets `0.0.0.0` on the private network and publishes no port.
+
+### Request to make documents "look real"
+
+- **Request:** Remove the TEST marks so the demo looks like a real system.
+- **Decision:** Removing the watermark was rejected: an unsigned PDF that looks like an official AHEU certificate is a forgery risk. Instead the watermark is shown in the document language (*ДЕМО / ЗАҢДЫ КҮШІ ЖОҚ*, *ДЕМО / БЕЗ ЮРИДИЧЕСКОЙ СИЛЫ*, *DEMO / NOT LEGALLY SIGNED*) and the fictional staff have realistic names.
+
 <!--
 TODO (student): add 2–3 of your own examples before the defence. For each one:
 - What did the AI generate?

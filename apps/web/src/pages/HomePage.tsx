@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { LOGIN_URL } from "../api/client";
+import { LOGIN_PAGE, loginUrl } from "../api/client";
 import { homePathFor, useAuth } from "../auth/AuthProvider";
 import type { MessageKey } from "../i18n/messages/kk";
 import { useI18n } from "../i18n/I18nProvider";
@@ -26,9 +26,14 @@ export function HomePage() {
               {t("home.goToDashboard")}
             </Link>
           ) : (
-            <a href={LOGIN_URL} className="btn btn-primary">
-              {t("home.login")}
-            </a>
+            <>
+              <a href={loginUrl("student")} className="btn btn-primary">
+                {t("home.login")}
+              </a>
+              <Link to={LOGIN_PAGE.staff} className="btn btn-secondary">
+                {t("home.staffLogin")}
+              </Link>
+            </>
           )}
           <Link to="/verify" className="btn btn-secondary">
             {t("nav.verify")}

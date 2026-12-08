@@ -64,7 +64,7 @@ export async function renderCertificatePdf(input: CertificatePdfInput): Promise<
     info: {
       Title: `${CERTIFICATE_TITLES[input.certificateType][lang]} ${input.documentNumber}`,
       Author: UNIVERSITY_NAME[lang],
-      Subject: input.mode === "TEST_SIGNED" ? "TEST / NOT LEGALLY SIGNED" : input.documentNumber,
+      Subject: input.mode === "TEST_SIGNED" ? "DEMO / NOT LEGALLY SIGNED" : input.documentNumber,
     },
   });
   doc.registerFont("Regular", FONT_REGULAR);

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { LOGIN_URL } from "../api/client";
 import type { RoleName } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { type MessageKey } from "../i18n/messages/kk";
@@ -101,9 +100,9 @@ function Header() {
               </button>
             </>
           ) : (
-            <a href={LOGIN_URL} className="btn bg-accent px-3 py-1 text-brand">
+            <Link to="/login" className="btn bg-accent px-3 py-1 text-brand">
               {t("nav.login")}
-            </a>
+            </Link>
           )}
         </div>
       </div>

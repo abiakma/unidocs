@@ -12,3 +12,6 @@ apps/api/src/generated
 .claude
 docs
 *.log
+**/.env
+**/.env.*
+!**/.env.example

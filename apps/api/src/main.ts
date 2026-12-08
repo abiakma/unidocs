@@ -20,7 +20,7 @@ async function bootstrap(): Promise<void> {
   logger.log(`API listening on http://localhost:${config.port}/api`);
   if (config.nodeEnv !== "production") logger.log(`Swagger UI: http://localhost:${config.port}/api/docs`);
   if (config.webDistDir) logger.log(`Serving the web app from ${config.webDistDir}`);
-  if (config.signingProvider === "mock") logger.warn("Mock signing provider: documents are TEST / NOT LEGALLY SIGNED");
+  if (config.signingProvider === "mock") logger.warn("Mock signing provider: documents are DEMO / NOT LEGALLY SIGNED");
 }
 
 void bootstrap();

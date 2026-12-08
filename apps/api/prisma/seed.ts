@@ -8,33 +8,33 @@ import { DEFAULT_WORKFLOW } from "../src/workflow/workflow-rules.js";
 
 const ROLES: RoleName[] = ["STUDENT", "SPECIALIST", "ACCOUNTANT", "AUTHORIZED_SIGNER", "SYSTEM_ADMIN"];
 
-const TEST_STAFF: { externalUserId: string; displayName: string; jobTitle: string; email: string; roles: RoleName[] }[] = [
+const DEMO_STAFF: { externalUserId: string; displayName: string; jobTitle: string; email: string; roles: RoleName[] }[] = [
   {
     externalUserId: "staff-specialist",
-    displayName: "Тестова Әсем",
-    jobTitle: "Тіркеу бөлімінің маманы (ТЕСТ)",
-    email: "specialist@test.local",
+    displayName: "Нұрланова Әсем",
+    jobTitle: "Тіркеу бөлімінің маманы",
+    email: "specialist@demo.local",
     roles: ["SPECIALIST"],
   },
   {
     externalUserId: "staff-accountant",
-    displayName: "Тестов Ерлан",
-    jobTitle: "Бухгалтер (ТЕСТ)",
-    email: "accountant@test.local",
+    displayName: "Бекболатов Ерлан",
+    jobTitle: "Бухгалтер",
+    email: "accountant@demo.local",
     roles: ["ACCOUNTANT"],
   },
   {
     externalUserId: "staff-signer",
-    displayName: "Тестова Гүлнар",
-    jobTitle: "Академиялық мәселелер жөніндегі проректор (ТЕСТ)",
-    email: "signer@test.local",
+    displayName: "Сәрсенбаева Гүлнар",
+    jobTitle: "Академиялық мәселелер жөніндегі проректор",
+    email: "signer@demo.local",
     roles: ["AUTHORIZED_SIGNER"],
   },
   {
     externalUserId: "staff-admin",
-    displayName: "Тестов Арман",
-    jobTitle: "Жүйе әкімшісі (ТЕСТ)",
-    email: "admin@test.local",
+    displayName: "Жұмабеков Арман",
+    jobTitle: "Жүйе әкімшісі",
+    email: "admin@demo.local",
     roles: ["SYSTEM_ADMIN"],
   },
 ];
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
       });
     }
 
-    for (const staff of TEST_STAFF) {
+    for (const staff of DEMO_STAFF) {
       const user = await prisma.user.upsert({
         where: { authProvider_externalUserId: { authProvider: "mock", externalUserId: staff.externalUserId } },
         update: { displayName: staff.displayName, jobTitle: staff.jobTitle, email: staff.email },
@@ -78,7 +78,7 @@ async function main(): Promise<void> {
       });
     }
 
-    console.log(`Seeded ${ROLES.length} roles, default workflow and ${TEST_STAFF.length} fictional staff accounts.`);
+    console.log(`Seeded ${ROLES.length} roles, default workflow and ${DEMO_STAFF.length} fictional staff accounts.`);
   } finally {
     await prisma.$disconnect();
   }

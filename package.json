@@ -6,12 +6,14 @@
   "type": "module",
   "workspaces": [
     "apps/api",
-    "apps/web"
+    "apps/web",
+    "apps/platonus-sim"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "dev": "concurrently -n sim,api,web -c magenta,blue,green \"npm run dev -w apps/platonus-sim\" \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
+    "dev:sim": "npm run dev -w apps/platonus-sim",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
@@ -19,7 +21,8 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w apps/api",
-    "db:seed": "npm run db:seed -w apps/api"
+    "db:seed": "npm run db:seed -w apps/api",
+    "sim:db:setup": "npm run db:setup -w apps/platonus-sim"
   },
   "repository": {
     "type": "git",

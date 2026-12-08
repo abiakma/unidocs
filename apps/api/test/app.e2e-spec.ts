@@ -28,7 +28,8 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
 
   async function login(identity: string): Promise<Session> {
     const agent = request.agent(app.getHttpServer());
-    const start = await agent.get("/api/auth/login").expect(302);
+    const audience = identity.startsWith("staff-") ? "staff" : "student";
+    const start = await agent.get(`/api/auth/login?as=${audience}`).expect(302);
     const state = new URL(start.headers.location as string).searchParams.get("state");
     const callback = await agent.get(`/api/auth/callback?code=${identity}&state=${state}`).expect(302);
     expect(callback.headers.location).toBe("http://localhost:5173/dashboard");
@@ -105,6 +106,21 @@ describe.skipIf(!databaseUrl)("API end-to-end (mock integrations)", () => {
       expect(cookies.find((cookie) => cookie.startsWith("unidocs_sid="))).toMatch(/HttpOnly/i);
       const me = await agent.get("/api/auth/me").expect(200);
       expect(me.body.user.roles).toEqual(["STUDENT"]);
+    });
+
+    it("accepts each identity only on its own login page", async () => {
+      async function attempt(audience: "student" | "staff", identity: string): Promise<string> {
+        const agent = request.agent(app.getHttpServer());
+        const start = await agent.get(`/api/auth/login?as=${audience}`).expect(302);
+        expect(start.headers.location).toContain(`as=${audience}`);
+        const state = new URL(start.headers.location as string).searchParams.get("state");
+        const callback = await agent.get(`/api/auth/callback?code=${identity}&state=${state}`).expect(302);
+        return callback.headers.location as string;
+      }
+
+      expect(await attempt("staff", "PL-100001")).toBe("http://localhost:5173/staff/login?error=wrongPortal");
+      expect(await attempt("student", "staff-admin")).toBe("http://localhost:5173/login?error=wrongPortal");
+      expect(await attempt("staff", "staff-admin")).toBe("http://localhost:5173/dashboard");
     });
 
     it("rejects a forged login state", async () => {

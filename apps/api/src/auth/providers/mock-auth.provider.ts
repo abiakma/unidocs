@@ -1,5 +1,5 @@
 import { UnauthorizedException } from "@nestjs/common";
-import type { AuthProvider, ExternalIdentity } from "./auth-provider.types.js";
+import type { AuthProvider, ExternalIdentity, LoginAudience } from "./auth-provider.types.js";
 import { MOCK_AUTH_PROVIDER_NAME, MOCK_IDENTITIES } from "./mock-identities.js";
 
 // Development-only stand-in for Platonus SSO. The browser is sent to a clearly
@@ -9,9 +9,10 @@ export class MockAuthProvider implements AuthProvider {
 
   constructor(private readonly webBaseUrl: string) {}
 
-  buildAuthorizationUrl(state: string): string {
+  buildAuthorizationUrl(state: string, audience: LoginAudience): string {
     const url = new URL("/dev/mock-login", this.webBaseUrl);
     url.searchParams.set("state", state);
+    url.searchParams.set("as", audience);
     return url.toString();
   }
 

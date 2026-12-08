@@ -12,7 +12,7 @@ Everything runs locally with **mock integrations** and fictional data:
 | --- | --- | --- |
 | Login | Mock Platonus login with fictional identities | Official Platonus SSO ([docs](docs/authentication-flow.md)) |
 | Student data | Fictional students | Official Platonus API, read-only ([docs](docs/platonus-integration.md)) |
-| Digital signature | **TEST / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
+| Digital signature | **DEMO / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
 
 The API refuses to start in production while any mock is enabled.
 
@@ -79,7 +79,7 @@ Every push runs the same commands in GitHub Actions ([`.github/workflows/ci.yml`
 ## Known limitations
 
 - **Mock integrations only.** Login and student data use fictional Platonus identities. Official Platonus SSO and API access need university documentation and credentials we do not have.
-- **Documents are not legally signed.** The mock signer stamps every PDF with *TEST / NOT LEGALLY SIGNED*. NCALayer / NCA RK signing is not implemented.
+- **Documents are not legally signed.** The mock signer stamps every PDF with *DEMO / NOT LEGALLY SIGNED*. NCALayer / NCA RK signing is not implemented.
 - **Single university.** The system is built for AHEU. There is no multi-university data separation, so a system administrator sees all data.
 - **No email or push notifications.** Students follow progress on their dashboard.
 - **Local file storage.** PDFs are saved on the API server's disk (`STORAGE_DIR`), not in object storage, and there is no backup.

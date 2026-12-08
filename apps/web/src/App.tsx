@@ -25,7 +25,8 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="login" element={<LoginPage />} />
+        <Route path="login" element={<LoginPage audience="student" key="student" />} />
+        <Route path="staff/login" element={<LoginPage audience="staff" key="staff" />} />
         <Route path="dev/mock-login" element={<MockLoginPage />} />
         <Route path="dashboard" element={<DashboardRedirect />} />
         <Route path="verify" element={<VerifyPage />} />
