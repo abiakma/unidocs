@@ -61,14 +61,17 @@ AI output was treated as a draft. Each change went through these steps:
 - **Request:** Remove the TEST marks so the demo looks like a real system.
 - **Decision:** Removing the watermark was rejected: an unsigned PDF that looks like an official AHEU certificate is a forgery risk. Instead the watermark is shown in the document language (*ДЕМО / ЗАҢДЫ КҮШІ ЖОҚ*, *ДЕМО / БЕЗ ЮРИДИЧЕСКОЙ СИЛЫ*, *DEMO / NOT LEGALLY SIGNED*) and the fictional staff have realistic names.
 
+### Mermaid diagram that did not render
+
+- **Problem:** The runtime diagram in [`architecture.md`](architecture.md) used unquoted node labels such as `SSO[Platonus SSO\n(mock in dev)]`. Mermaid treats `(` inside an unquoted `[...]` label as a shape delimiter, so the diagram failed to parse, and `\n` is not a line break in flowchart labels.
+- **Fix:** Quoted the labels and used `<br/>` for the line break, e.g. `SSO["Platonus SSO<br/>(mock in dev)"]` (commit `fd67ec1`, *docs: add SRS and UML diagrams for assignment 3*).
+- **Lesson:** Generated diagrams must be checked in a renderer (GitHub preview or the Mermaid Live Editor), not only read as text.
+
 <!--
-TODO (student): add 2–3 of your own examples before the defence. For each one:
-- What did the AI generate?
-- What was wrong or did not fit (a bug, a security gap, wrong library, wrong UX, too complex)?
-- How did you notice it (test, review, running the app)?
-- What did you change, and in which commit?
-Good candidates: something in the approval workflow, a validation rule, a translation,
-the Mermaid diagram syntax fixed in fd67ec1, or the frontend migration to TypeScript.
+TODO (student): add 1–2 examples from your own work before the defence, in the same format
+(Problem / Check / Fix / Lesson). Only describe what really happened, you may be asked about it.
+Candidates: the frontend migration to TypeScript (3336617), the approval workflow,
+a validation rule or a translation.
 -->
 
 ## What AI was not used for
