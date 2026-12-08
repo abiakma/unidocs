@@ -31,6 +31,9 @@ COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/packag
 COPY --from=build --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build --chown=node:node /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
+# The demo seed (prisma/seed.ts, run by tsx) imports these TypeScript sources.
+COPY --from=build --chown=node:node /app/apps/api/src/generated ./apps/api/src/generated
+COPY --from=build --chown=node:node /app/apps/api/src/workflow ./apps/api/src/workflow
 COPY --from=build --chown=node:node /app/apps/web/dist ./apps/web/dist
 COPY --chown=node:node docker-start.sh ./docker-start.sh
 
