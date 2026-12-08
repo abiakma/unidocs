@@ -1,0 +1,24 @@
+# SITE_ADDRESS=:80 → plain HTTP for the first IP test.
+# SITE_ADDRESS=your.hostname → Caddy obtains and renews a TLS certificate automatically.
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# API: forwarded to the private api container (never published on the host).
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# React app: static files, unknown paths fall back to index.html (client-side routing).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

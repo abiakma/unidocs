@@ -1,0 +1,15 @@
+# Keep secrets, local data and generated files out of the Docker build context.
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/storage
+apps/api/src/generated
+.git
+.claude
+docs

@@ -1,0 +1,112 @@
+# UniDocs DEMO server: fictional data, mock login, TEST-watermarked documents.
+# Run from this folder:  sudo docker compose up -d --build
+# Only Caddy (web) publishes ports. PostgreSQL, the API and the simulator stay on the private network.
+name: unidocs-demo # must differ from the root dev compose project ("unidocs")
+
+x-db-url: &db-url postgresql://unidocs:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/unidocs
+x-sim-db-url: &sim-db-url postgresql://unidocs:${POSTGRES_PASSWORD}@postgres:5432/platonus_sim
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unidocs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: unidocs
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unidocs -d unidocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot job on every `up`: apply migrations, load demo staff/roles (idempotent),
+  # recreate the simulator's fictional student database.
+  init:
+    build:
+      context: ..
+      target: build
+    environment:
+      NODE_ENV: development # the demo seed refuses to run in production
+      DATABASE_URL: *db-url
+      PLATONUS_SIM_DATABASE_URL: *sim-db-url
+    command: >-
+      sh -c "npm run db:migrate -w apps/api
+      && npm run db:seed -w apps/api
+      && npm run sim:db:setup"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  sim:
+    build:
+      context: ..
+      target: build
+    restart: unless-stopped
+    command: ["node_modules/.bin/tsx", "apps/platonus-sim/src/main.ts"]
+    environment:
+      PLATONUS_SIM_HOST: 0.0.0.0 # reachable by the api container only; no host port is published
+      PLATONUS_SIM_PORT: 4000
+      PLATONUS_SIM_DATABASE_URL: *sim-db-url
+      PLATONUS_SIM_TOKEN: ${PLATONUS_SIM_TOKEN:?Set PLATONUS_SIM_TOKEN in deploy/.env}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  api:
+    build:
+      context: ..
+      target: api
+    restart: unless-stopped
+    environment:
+      # Demo mode. NODE_ENV=production is deliberately refused while mock login/signing are used.
+      NODE_ENV: development
+      DATABASE_URL: *db-url
+      WEB_BASE_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}
+      VERIFICATION_BASE_URL: ${PUBLIC_URL}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY_HOPS: 1 # Caddy
+      AUTH_PROVIDER: mock
+      STUDENT_DATA_PROVIDER: platonus
+      SIGNING_PROVIDER: mock
+      PLATONUS_API_BASE_URL: http://sim:4000
+      PLATONUS_API_TOKEN: ${PLATONUS_SIM_TOKEN}
+    volumes:
+      - api-storage:/app/apps/api/storage
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      sim:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      target: web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  api-storage:
+  caddy-data:
+  caddy-config:

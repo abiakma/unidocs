@@ -66,3 +66,66 @@ server {
 ```
 
 Start the API with `npm run build -w apps/api && npm run db:migrate && npm start -w apps/api`.
+
+## Demo server (Docker Compose + Caddy)
+
+A public **demo** for assessment: fictional students (Platonus simulator), mock login and DEMO-watermarked documents. It is not the production setup above: the API runs with `NODE_ENV=development` because production mode refuses mock integrations by design. Do not enter real personal data.
+
+```
+Browser ──80/443──▶ web (Caddy: React build + TLS) ──/api──▶ api:3000 ──▶ postgres
+                                                              └──▶ sim:4000 ──▶ postgres (platonus_sim)
+```
+
+Only Caddy publishes ports. Files: [Dockerfile](../Dockerfile), [deploy/compose.yaml](../deploy/compose.yaml), [deploy/Caddyfile](../deploy/Caddyfile), [deploy/.env.example](../deploy/.env.example).
+
+### 1. Server
+
+- Ubuntu 24.04 LTS VM with **at least 2 GB RAM** (the build runs Vite and the Nest compiler; 1 GB needs a swap file). Azure for Students, DigitalOcean or Google Cloud all work.
+- SSH key login, a non-root `deploy` user with sudo.
+- Provider firewall: TCP 22 from your IP only, TCP 80 and 443 from anywhere. Nothing else.
+
+### 2. Install Docker and get the code
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/abiakma/unidocs.git && cd unidocs
+less deploy/install-docker-ubuntu.sh    # read it first
+bash deploy/install-docker-ubuntu.sh
+```
+
+For a private repository use a read-only GitHub deploy key, never a token in the URL.
+
+### 3. Configure and start (HTTP test by IP)
+
+```bash
+cd deploy
+cp .env.example .env
+nano .env    # POSTGRES_PASSWORD and PLATONUS_SIM_TOKEN: `openssl rand -hex 32`; PUBLIC_URL=http://SERVER_IP
+sudo docker compose up -d --build
+sudo docker compose ps          # init: exited (0); postgres, sim, api: healthy; web: running
+curl -i http://127.0.0.1/api/health
+```
+
+Open `http://SERVER_IP`, log in with a fictional identity and create a request. `init` runs on every `up`: it applies migrations, loads the demo staff (idempotent) and recreates the simulator's fictional student tables.
+
+### 4. Hostname and HTTPS
+
+1. Point a hostname to the server's IPv4 (A record). Without a domain, a free DuckDNS subdomain works.
+2. In `deploy/.env`: `SITE_ADDRESS=your.host`, `PUBLIC_URL=https://your.host`, `COOKIE_SECURE=true`.
+3. `sudo docker compose up -d` (recreates `api` and `web`). Caddy obtains and renews the certificate itself.
+4. Check `curl -I http://your.host` (redirect) and `curl -i https://your.host/api/health`, then open the site from another device.
+
+### Operate
+
+```bash
+sudo docker compose logs --tail=100 api     # also: web, sim, init
+git rev-parse HEAD                          # record the running version before updating
+git pull --ff-only && sudo docker compose up -d --build
+sudo docker compose down                    # stop; volumes (database, PDFs, certificates) are kept
+```
+
+Rollback: `git checkout <previous commit> && sudo docker compose up -d --build`. A code rollback does not undo a database migration.
+
+Backup: `sudo docker compose exec postgres pg_dump -U unidocs unidocs > unidocs.sql`, copied off the server.
+
+When the demo is no longer needed, destroy the VM in the provider dashboard (stopping containers does not stop billing) and check for leftover disks, snapshots and reserved IPs.
