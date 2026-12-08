@@ -63,11 +63,4 @@ export function documentDownloadUrl(documentId: string, inline = false): string 
   return `/api/documents/${encodeURIComponent(documentId)}/download${inline ? "?inline=1" : ""}`;
 }
 
-// Students and staff have separate login pages; the API accepts an identity only on its own page.
-export type LoginAudience = "student" | "staff";
-
-export function loginUrl(audience: LoginAudience): string {
-  return `/api/auth/login?as=${audience}`;
-}
-
-export const LOGIN_PAGE: Record<LoginAudience, string> = { student: "/login", staff: "/staff/login" };
+export const LOGIN_PATH = "/login";

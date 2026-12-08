@@ -14,11 +14,11 @@ cp .env apps/api/.env             # the API and Prisma read apps/api/.env
 npm run db:up                     # PostgreSQL 17 on 127.0.0.1:5432
 npm run prisma:generate -w apps/api
 npm run db:migrate
-npm run db:seed                   # roles, default workflow, fictional staff
+npm run db:seed                   # roles, workflow, fictional students and staff; prints their random passwords once
 npm run dev                       # API on :3000, web on :5173
 ```
 
-Open http://localhost:5173 → *Log in with Platonus* → choose a fictional identity on the mock login page.
+Open http://localhost:5173 → *Log in* → enter a student login (e.g. `Сейітова_Айгерім`) or a staff email (e.g. `admin@demo.local`) and the password the seed printed. All demo accounts are listed in [authentication-flow.md](authentication-flow.md#demo-accounts).
 
 Swagger UI: http://localhost:3000/api/docs
 
@@ -44,7 +44,7 @@ The API refuses to start in production unless the first four items are met.
 - [ ] `AUTH_PROVIDER=platonus`, `STUDENT_DATA_PROVIDER=platonus`, `SIGNING_PROVIDER=official` — implemented and approved (see the integration docs)
 - [ ] `COOKIE_SECURE=true`
 - [ ] `VERIFICATION_BASE_URL=https://certificate.aheu.kz` (or the approved domain)
-- [ ] `NODE_ENV=production` (also disables Swagger UI and the mock login)
+- [ ] `NODE_ENV=production` (also disables Swagger UI and the demo seed)
 - [ ] HTTPS everywhere; serve the web build (`apps/web/dist`) and proxy `/api` to the API on the **same origin**
 - [ ] `TRUST_PROXY_HOPS` set to the number of reverse proxies
 - [ ] Secrets (`DATABASE_URL`, Platonus credentials) from a secret store, never committed
@@ -88,14 +88,24 @@ Browser ──HTTPS──▶ Render ──▶ container :PORT
 
 ### Why `NODE_ENV=development`
 
-With `NODE_ENV=production` the API refuses to start while the mock login, mock student data or mock signing are enabled. This is a deliberate safety rule, and the real Platonus and NCALayer integrations are not available. The demo therefore runs in development mode. This means:
+With `NODE_ENV=production` the API refuses to start while the mock student data or mock signing are enabled. This is a deliberate safety rule, and the real Platonus and NCALayer integrations are not available. The demo therefore runs in development mode. This means:
 
-- **Anyone with the URL can log in as any fictional user, including the system administrator**, and change the demo data. Do not enter real personal data.
+- Logging in needs the demo passwords. On the first start the seed prints a random 4-character password for every demo account in the Render **Logs**; later restarts keep them. **Everyone who has a password can use that account, including the system administrator.** Share them only with the people who should see the demo, and do not enter real personal data.
 - Swagger UI is public at `/api/docs`.
 - Production checks are not enforced. Set `COOKIE_SECURE=true` yourself (see below).
 - Every PDF is marked *DEMO / NOT LEGALLY SIGNED* (in the document language).
 
-### Steps
+### Quick way: Blueprint
+
+[`render.yaml`](../render.yaml) describes the database, the web service and its environment variables.
+
+1. In Render choose *New → Blueprint*, connect the GitHub repository and pick the branch (normally `main`).
+2. Render shows the `unidocs` web service and the `unidocs-db` database (both Free). Click *Deploy Blueprint*.
+3. When the deploy finishes, open the service's *Logs* and copy the table of demo logins and passwords, then continue with step 5 below.
+
+`WEB_BASE_URL` and `VERIFICATION_BASE_URL` are not set in the Blueprint: the API falls back to `RENDER_EXTERNAL_URL`, which Render sets to `https://<service>.onrender.com`.
+
+### Steps (manual)
 
 1. **Database.** In Render, choose *New → PostgreSQL* and select the Free plan. Copy its **Internal Database URL**. The free database **expires after 30 days**.
 2. **Web service.** Choose *New → Web Service*, connect the GitHub repository and the branch (normally `main`). Set:
@@ -118,14 +128,16 @@ With `NODE_ENV=production` the API refuses to start while the mock login, mock s
    | `VERIFICATION_BASE_URL` | `https://YOUR_APP.onrender.com` |
    | `COOKIE_SECURE` | `true` |
    | `TRUST_PROXY_HOPS` | `1` |
-   | `RUN_DEMO_SEED` | `true` (creates the fictional staff accounts and the approval chain) |
+   | `RUN_DEMO_SEED` | `true` (creates the fictional students, staff and the approval chain) |
+   | `SEED_DEMO_PASSWORD` | *(optional)* Leave empty for random per-account passwords (printed in the Logs on the first start). If set, every demo account gets this one password |
 
-   Do not set `API_PORT`: Render provides `PORT`. Leave the integration variables at their defaults (`mock`).
+   Do not set `API_PORT`: Render provides `PORT`. Leave the other integration variables at their defaults (`AUTH_PROVIDER=local`, the others `mock`).
 
 4. **Deploy** and follow the build log. The first build takes several minutes.
 5. **Check:**
    - `https://YOUR_APP.onrender.com/api/health` returns `{"status":"ok"}`.
-   - Run through the main journey: log in as `PL-100001` → request a certificate → approve as `staff-specialist` and `staff-accountant` → sign as `staff-signer` → download the PDF as the student → open the QR link on another device.
+   - Open *Logs* and copy the table of demo logins and passwords printed by the seed.
+   - Run through the main journey: log in as `Сейітова_Айгерім` → request a certificate → approve as `specialist@demo.local` and `accountant@demo.local` → sign as `signer@demo.local` → download the PDF as the student → open the QR link on another device.
    - Redeploy, then confirm the request is still there (it is stored in PostgreSQL).
 
 ### Free-plan limits
@@ -149,7 +161,7 @@ Delete the web service and the database in the Render dashboard after exporting 
 
 An alternative to Render for a VM you administer (Azure for Students, DigitalOcean, Google Cloud). Unlike the Render setup, it also runs the **Platonus simulator** and keeps the database and generated PDFs in Docker volumes.
 
-A public **demo** for assessment: fictional students (Platonus simulator), mock login and DEMO-watermarked documents. It is not the production setup above: the API runs with `NODE_ENV=development` because production mode refuses mock integrations by design. Do not enter real personal data.
+A public **demo** for assessment: fictional students (Platonus simulator), demo password accounts and DEMO-watermarked documents. It is not the production setup above: the API runs with `NODE_ENV=development` because production mode refuses mock integrations by design. Do not enter real personal data.
 
 ```
 Browser ──80/443──▶ web (Caddy: React build + TLS) ──/api──▶ api:3000 ──▶ postgres
@@ -186,7 +198,9 @@ sudo docker compose ps          # init: exited (0); postgres, sim, api: healthy;
 curl -i http://127.0.0.1/api/health
 ```
 
-Open `http://SERVER_IP`, log in with a fictional identity and create a request. `init` runs on every `up`: it applies migrations, loads the demo staff (idempotent) and recreates the simulator's fictional student tables.
+The first `init` run prints the random demo passwords once: `sudo docker compose logs init`. Save them; later runs keep them (only the hashes are stored).
+
+Open `http://SERVER_IP`, log in with a demo account (see [`authentication-flow.md`](authentication-flow.md)) and create a request. `init` runs on every `up`: it applies migrations, loads the demo accounts (idempotent) and recreates the simulator's fictional student tables.
 
 ### 4. Hostname and HTTPS
 

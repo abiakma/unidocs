@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -11,8 +12,17 @@ import {
   Query,
   Req,
   Res,
+  UnsupportedMediaTypeException,
 } from "@nestjs/common";
-import { ApiCookieAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  ApiCookieAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { CookieOptions, Response } from "express";
 import { AuditAction, AuditService } from "../audit/audit.service.js";
@@ -26,28 +36,12 @@ import {
 import { CurrentUser, Public } from "../common/decorators.js";
 import { safeEqual } from "../common/guards.js";
 import { APP_CONFIG, type AppConfig } from "../config/app-config.js";
-import { AuthService } from "./auth.service.js";
-import {
-  AUTH_PROVIDER,
-  type AuthProvider,
-  type LoginAudience,
-  parseLoginAudience,
-} from "./providers/auth-provider.types.js";
-import { MOCK_IDENTITIES, type MockIdentity } from "./providers/mock-identities.js";
+import { AuthService, InvalidCredentialsException } from "./auth.service.js";
+import { PasswordLoginDto } from "./dto/password-login.dto.js";
+import { AUTH_PROVIDER, type AuthProvider } from "./providers/auth-provider.types.js";
 import { SessionService } from "./session.service.js";
 
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
-
-// Thrown when a student signs in on the staff page or the other way round.
-class WrongLoginPageError extends Error {}
-
-// The login state cookie holds "<audience>.<state>"; the state itself is base64url (no dots).
-function readLoginStateCookie(value: unknown): { audience: LoginAudience; state: string } | null {
-  if (typeof value !== "string") return null;
-  const separator = value.indexOf(".");
-  if (separator < 0) return null;
-  return { audience: parseLoginAudience(value.slice(0, separator)), state: value.slice(separator + 1) };
-}
 
 export interface MeResponse {
   user: {
@@ -66,7 +60,7 @@ export class AuthController {
   private readonly logger = new Logger(AuthController.name);
 
   constructor(
-    @Inject(AUTH_PROVIDER) private readonly provider: AuthProvider,
+    @Inject(AUTH_PROVIDER) private readonly provider: AuthProvider | null,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
@@ -76,15 +70,12 @@ export class AuthController {
   @Get("login")
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({
-    summary: "Start login: redirects to Platonus SSO (or the mock login in development)",
-    description: "`as=student` (default) or `as=staff`: only identities of that kind are accepted.",
-  })
-  login(@Query("as") as: string | undefined, @Res() response: Response): void {
-    const audience = parseLoginAudience(as);
+  @ApiOperation({ summary: "Start SSO login: redirects to Platonus (only when AUTH_PROVIDER=platonus)" })
+  login(@Res() response: Response): void {
+    const provider = this.requireSsoProvider();
     const state = randomBytes(24).toString("base64url");
-    response.cookie(LOGIN_STATE_COOKIE, `${audience}.${state}`, this.cookieOptions(LOGIN_STATE_TTL_MS, "/api/auth"));
-    response.redirect(302, this.provider.buildAuthorizationUrl(state, audience));
+    response.cookie(LOGIN_STATE_COOKIE, state, this.cookieOptions(LOGIN_STATE_TTL_MS, "/api/auth"));
+    response.redirect(302, provider.buildAuthorizationUrl(state));
   }
 
   @Get("callback")
@@ -97,50 +88,73 @@ export class AuthController {
     @Req() request: AppRequest,
     @Res() response: Response,
   ): Promise<void> {
+    const provider = this.requireSsoProvider();
     const cookies = request.cookies as Record<string, unknown> | undefined;
-    const expected = readLoginStateCookie(cookies?.[LOGIN_STATE_COOKIE]);
+    const expectedState = cookies?.[LOGIN_STATE_COOKIE];
     response.clearCookie(LOGIN_STATE_COOKIE, this.cookieOptions(0, "/api/auth"));
     const ipAddress = clientIp(request);
 
-    if (!expected || typeof state !== "string" || !safeEqual(state, expected.state)) {
-      return this.redirectToLoginError(response, "state", expected?.audience ?? "student");
+    if (typeof expectedState !== "string" || typeof state !== "string" || !safeEqual(state, expectedState)) {
+      return this.redirectToLoginError(response, "state");
     }
-    const { audience } = expected;
     if (typeof code !== "string" || code.length === 0 || code.length > 2048) {
-      return this.redirectToLoginError(response, "denied", audience);
+      return this.redirectToLoginError(response, "denied");
     }
 
     try {
-      const identity = await this.provider.handleCallback(code);
-      // Checked before any account is created, so the wrong page cannot provision anything.
-      if (identity.kind !== audience) throw new WrongLoginPageError();
+      const identity = await provider.handleCallback(code);
       const user = await this.authService.resolveUser(identity, ipAddress);
-      const session = await this.sessions.create(user.id, ipAddress, request.get("user-agent") ?? null);
-
-      response.cookie(SESSION_COOKIE, session.token, {
-        ...this.cookieOptions(session.expiresAt.getTime() - Date.now(), "/"),
-      });
-      await this.audit.log({
-        userId: user.id,
-        action: AuditAction.LOGIN,
-        entityType: "User",
-        entityId: user.id,
-        metadata: { provider: identity.provider },
-        ipAddress,
-      });
+      await this.startSession(request, response, user.id, identity.provider);
       response.redirect(302, new URL("/dashboard", this.config.webBaseUrl).toString());
     } catch (error) {
-      const wrongPage = error instanceof WrongLoginPageError;
-      const status = wrongPage ? 403 : error instanceof HttpException ? error.getStatus() : 500;
-      this.logger.warn(`Login failed with status ${status}${wrongPage ? " (wrong login page)" : ""}`);
+      const status = error instanceof HttpException ? error.getStatus() : 500;
+      this.logger.warn(`Login failed with status ${status}`);
       await this.audit.log({
         userId: null,
         action: AuditAction.LOGIN_FAILED,
         entityType: "User",
-        metadata: { provider: this.provider.name, status, audience, ...(wrongPage ? { reason: "wrong_login_page" } : {}) },
+        metadata: { provider: provider.name, status },
         ipAddress,
       });
-      this.redirectToLoginError(response, wrongPage ? "wrongPortal" : status === 503 ? "unavailable" : "denied", audience);
+      this.redirectToLoginError(response, status === 503 ? "unavailable" : "denied");
+    }
+  }
+
+  @Post("password-login")
+  @Public()
+  @HttpCode(204)
+  // Strict limit against password guessing: 10 attempts per minute per client.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Log in with full name (students) or email (staff) and password" })
+  @ApiNoContentResponse({ description: "Logged in: the session cookie is set. Call GET /api/auth/me next." })
+  @ApiUnauthorizedResponse({ description: "Invalid login or password (the same answer for every reason)" })
+  @ApiTooManyRequestsResponse({ description: "Too many attempts" })
+  async passwordLogin(
+    @Body() dto: PasswordLoginDto,
+    @Req() request: AppRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    if (this.config.authProvider !== "local") throw new NotFoundException();
+    // JSON only: a cross-site HTML form cannot send JSON, which blocks login CSRF.
+    if (!request.is("application/json")) throw new UnsupportedMediaTypeException("Use application/json");
+
+    const ipAddress = clientIp(request);
+    try {
+      const user = await this.authService.verifyPasswordLogin(dto.login, dto.password);
+      // A new session on every login (no session fixation); drop the previous one if any.
+      if (request.auth) await this.sessions.destroy(request.auth.sessionId);
+      await this.startSession(request, response, user.id, "local");
+    } catch (error) {
+      if (error instanceof InvalidCredentialsException) {
+        await this.audit.log({
+          userId: null,
+          action: AuditAction.LOGIN_FAILED,
+          entityType: "User",
+          metadata: { provider: "local", reason: error.reason },
+          ipAddress,
+        });
+      }
+      throw error;
     }
   }
 
@@ -182,14 +196,23 @@ export class AuthController {
     });
   }
 
-  @Get("mock/identities")
-  @Public()
-  @ApiOperation({ summary: "DEVELOPMENT ONLY: fictional identities for the mock login page" })
-  mockIdentities(): readonly MockIdentity[] {
-    if (this.config.authProvider !== "mock" || this.config.nodeEnv === "production") {
-      throw new NotFoundException();
-    }
-    return MOCK_IDENTITIES;
+  private requireSsoProvider(): AuthProvider {
+    if (!this.provider) throw new NotFoundException("SSO login is not enabled");
+    return this.provider;
+  }
+
+  private async startSession(request: AppRequest, response: Response, userId: string, provider: string): Promise<void> {
+    const ipAddress = clientIp(request);
+    const session = await this.sessions.create(userId, ipAddress, request.get("user-agent") ?? null);
+    response.cookie(SESSION_COOKIE, session.token, this.cookieOptions(session.expiresAt.getTime() - Date.now(), "/"));
+    await this.audit.log({
+      userId,
+      action: AuditAction.LOGIN,
+      entityType: "User",
+      entityId: userId,
+      metadata: { provider },
+      ipAddress,
+    });
   }
 
   private cookieOptions(maxAgeMs: number, path: string): CookieOptions {
@@ -202,12 +225,8 @@ export class AuthController {
     };
   }
 
-  private redirectToLoginError(
-    response: Response,
-    reason: "state" | "denied" | "unavailable" | "wrongPortal",
-    audience: LoginAudience,
-  ): void {
-    const url = new URL(audience === "staff" ? "/staff/login" : "/login", this.config.webBaseUrl);
+  private redirectToLoginError(response: Response, reason: "state" | "denied" | "unavailable"): void {
+    const url = new URL("/login", this.config.webBaseUrl);
     url.searchParams.set("error", reason);
     response.redirect(302, url.toString());
   }

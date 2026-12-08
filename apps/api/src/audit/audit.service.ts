@@ -10,6 +10,7 @@ export const AuditAction = {
   USER_CREATED: "user.created",
   USER_ROLES_CHANGED: "user.roles_changed",
   USER_STATUS_CHANGED: "user.status_changed",
+  USER_PASSWORD_SET: "user.password_set",
   REQUEST_CREATED: "request.created",
   REQUEST_APPROVED: "request.step_approved",
   REQUEST_REJECTED: "request.rejected",

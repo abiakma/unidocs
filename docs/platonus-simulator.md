@@ -41,7 +41,7 @@ To go back to in-memory test data, set `STUDENT_DATA_PROVIDER=mock`.
 | PL-100011 … PL-100082 | Generated: about 80% studying, others on leave, graduated or expelled |
 | PL-999999 | Not in the database: tests the "student not found" login error |
 
-PL-100001 … PL-100008 and PL-999999 appear on the mock login page.
+PL-100001 … PL-100008 match the demo student accounts created by `npm run db:seed`; PL-999999 is a known-missing id for error tests.
 
 ## API
 

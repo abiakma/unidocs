@@ -1,5 +1,7 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { AuditAction, AuditService } from "../audit/audit.service.js";
+import { normalizeLoginKey } from "../auth/login-key.js";
+import { hashPassword } from "../auth/password-hash.js";
 import { SessionService } from "../auth/session.service.js";
 import { APP_CONFIG, type AppConfig } from "../config/app-config.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -15,6 +17,7 @@ export interface AdminUserView {
   jobTitle: string | null;
   email: string | null;
   isActive: boolean;
+  hasPassword: boolean;
   roles: RoleName[];
   createdAt: string;
 }
@@ -50,6 +53,7 @@ function toUserView(user: UserWithRoles): AdminUserView {
     jobTitle: user.jobTitle,
     email: user.email,
     isActive: user.isActive,
+    hasPassword: user.passwordHash !== null,
     roles: user.roles.map((item) => item.role.name),
     createdAt: user.createdAt.toISOString(),
   };
@@ -86,9 +90,10 @@ export class AdminService {
     return users.map(toUserView);
   }
 
-  // Staff are provisioned explicitly. Students are created on first Platonus login.
+  // Staff are provisioned explicitly and log in with their email and password.
   async createStaffUser(dto: CreateStaffUserDto, actorId: string, ipAddress: string | null): Promise<AdminUserView> {
     if (dto.roles.length === 0) throw new BadRequestException("At least one role is required");
+    const passwordHash = await hashPassword(dto.password);
 
     const user = await this.prisma.$transaction(async (tx) => {
       const roles = await tx.role.findMany({ where: { name: { in: dto.roles } } });
@@ -98,7 +103,9 @@ export class AdminService {
           externalUserId: dto.externalUserId,
           displayName: dto.displayName,
           jobTitle: dto.jobTitle,
-          email: dto.email ?? null,
+          email: dto.email,
+          loginKey: normalizeLoginKey(dto.email),
+          passwordHash,
           roles: { create: roles.map((role) => ({ roleId: role.id, assignedById: actorId })) },
         },
         include: USER_INCLUDE,
@@ -173,6 +180,24 @@ export class AdminService {
       return updated;
     });
     if (!isActive) await this.sessions.destroyAllForUser(targetId);
+    return toUserView(user);
+  }
+
+  // Sets a new password (initial or reset) and signs the user out everywhere.
+  async setPassword(targetId: string, password: string, actorId: string, ipAddress: string | null): Promise<AdminUserView> {
+    const passwordHash = await hashPassword(password);
+    const user = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { id: targetId } });
+      if (!existing) throw new NotFoundException("User not found");
+      if (!existing.loginKey) throw new BadRequestException("This account has no login (full name or email) to use with a password");
+      const updated = await tx.user.update({ where: { id: targetId }, data: { passwordHash }, include: USER_INCLUDE });
+      await this.audit.log(
+        { userId: actorId, action: AuditAction.USER_PASSWORD_SET, entityType: "User", entityId: targetId, ipAddress },
+        tx,
+      );
+      return updated;
+    });
+    await this.sessions.destroyAllForUser(targetId);
     return toUserView(user);
   }
 

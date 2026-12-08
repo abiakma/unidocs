@@ -3,7 +3,8 @@ import path from "node:path";
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 export type NodeEnv = "development" | "production" | "test";
-export type AuthProviderKind = "mock" | "platonus";
+// local = full name / email + password stored as a hash. platonus = official SSO (disabled until documented).
+export type AuthProviderKind = "local" | "platonus";
 export type StudentDataProviderKind = "mock" | "platonus";
 export type SigningProviderKind = "mock" | "official";
 
@@ -89,20 +90,23 @@ function url(env: Env, name: string, fallback?: string): string {
 export function loadConfig(env: Env = process.env): AppConfig {
   const nodeEnv = oneOf(env, "NODE_ENV", ["development", "production", "test"], "development");
 
+  // Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com); use it when the URLs are not set.
+  const publicUrl = env.RENDER_EXTERNAL_URL?.trim() || "http://localhost:5173";
+
   const config: AppConfig = {
     nodeEnv,
     // API_PORT for local development; PORT is set by hosting platforms such as Render.
     port: integer(env, env.API_PORT?.trim() ? "API_PORT" : "PORT", 3000, 1, 65535),
     databaseUrl: required(env, "DATABASE_URL"),
-    webBaseUrl: url(env, "WEB_BASE_URL", "http://localhost:5173"),
-    verificationBaseUrl: url(env, "VERIFICATION_BASE_URL", "http://localhost:5173"),
+    webBaseUrl: url(env, "WEB_BASE_URL", publicUrl),
+    verificationBaseUrl: url(env, "VERIFICATION_BASE_URL", publicUrl),
     cookieSecure: env.COOKIE_SECURE?.trim() === "true",
     sessionTtlHours: integer(env, "SESSION_TTL_HOURS", 8, 1, 72),
     trustProxyHops: integer(env, "TRUST_PROXY_HOPS", 0, 0, 10),
     storageDir: path.resolve(env.STORAGE_DIR?.trim() || "./storage"),
     webDistDir: env.WEB_DIST_DIR?.trim() ? path.resolve(env.WEB_DIST_DIR.trim()) : null,
     certificateValidityDays: integer(env, "CERTIFICATE_VALIDITY_DAYS", 90, 1, 3650),
-    authProvider: oneOf(env, "AUTH_PROVIDER", ["mock", "platonus"], "mock"),
+    authProvider: oneOf(env, "AUTH_PROVIDER", ["local", "platonus"], "local"),
     studentDataProvider: oneOf(env, "STUDENT_DATA_PROVIDER", ["mock", "platonus"], "mock"),
     signingProvider: oneOf(env, "SIGNING_PROVIDER", ["mock", "official"], "mock"),
     platonus: {
@@ -127,7 +131,6 @@ export function assertProductionSafe(config: AppConfig): void {
   if (config.nodeEnv !== "production") return;
 
   const problems: string[] = [];
-  if (config.authProvider === "mock") problems.push("AUTH_PROVIDER=mock");
   if (config.studentDataProvider === "mock") problems.push("STUDENT_DATA_PROVIDER=mock");
   if (config.signingProvider === "mock") problems.push("SIGNING_PROVIDER=mock");
   if (!config.cookieSecure) problems.push("COOKIE_SECURE must be true");

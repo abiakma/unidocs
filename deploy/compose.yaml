@@ -1,4 +1,4 @@
-# UniDocs DEMO server: fictional data, mock login, TEST-watermarked documents.
+# UniDocs DEMO server: fictional data, demo password accounts, DEMO-watermarked documents.
 # Run from this folder:  sudo docker compose up -d --build
 # Only Caddy (web) publishes ports. PostgreSQL, the API and the simulator stay on the private network.
 name: unidocs-demo # must differ from the root dev compose project ("unidocs")
@@ -70,14 +70,14 @@ services:
       target: api
     restart: unless-stopped
     environment:
-      # Demo mode. NODE_ENV=production is deliberately refused while mock login/signing are used.
+      # Demo mode. NODE_ENV=production is deliberately refused while mock student data/signing are used.
       NODE_ENV: development
       DATABASE_URL: *db-url
       WEB_BASE_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}
       VERIFICATION_BASE_URL: ${PUBLIC_URL}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TRUST_PROXY_HOPS: 1 # Caddy
-      AUTH_PROVIDER: mock
+      AUTH_PROVIDER: local
       STUDENT_DATA_PROVIDER: platonus
       SIGNING_PROVIDER: mock
       PLATONUS_API_BASE_URL: http://sim:4000

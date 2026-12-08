@@ -4,8 +4,9 @@ set -e
 
 /app/node_modules/.bin/prisma migrate deploy
 
-# The seed only creates fictional roles, workflow and staff accounts and is safe to
-# re-run (it uses upserts). It refuses to run when NODE_ENV=production.
+# The seed only creates fictional roles, workflow, students and staff. New accounts get random
+# 4-character passwords, printed once in the log; restarts keep them. Safe to re-run (upserts),
+# refuses to run in production.
 if [ "${RUN_DEMO_SEED:-false}" = "true" ]; then
   /app/node_modules/.bin/tsx prisma/seed.ts
 fi

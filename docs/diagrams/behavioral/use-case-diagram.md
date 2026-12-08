@@ -228,7 +228,7 @@ flowchart LR
 | Preconditions | Verifier holds a printed or PDF certificate with a QR code. |
 | Trigger | Verifier scans the QR code, which opens `/verify/{token}`. |
 | Main success scenario | 1. Web page calls `GET /api/documents/verify/{token}`.<br/>2. System checks the token format and finds the signed document.<br/>3. System «include» *Check signature* with the provider that signed it.<br/>4. System computes the status: revoked → `REVOKED`, past `validUntil` → `EXPIRED`, signature verified → `VALID`.<br/>5. Page shows the status, document number, type, issue and expiry dates and the signer's job title. It shows no personal data. |
-| Extensions | 2a. Malformed token, unknown token, or document not signed yet → `NOT_FOUND`.<br/>3a. Signature cannot be verified → `SIGNATURE_NOT_VERIFIED`.<br/>3b. Mock (test) signature → `SIGNATURE_NOT_VERIFIED` with `isTestDocument = true`, and the page shows a *TEST / NOT LEGALLY SIGNED* warning.<br/>1a. More than 30 checks per minute → `429`. |
+| Extensions | 2a. Malformed token, unknown token, or document not signed yet → `NOT_FOUND`.<br/>3a. Signature cannot be verified → `SIGNATURE_NOT_VERIFIED`.<br/>3b. Mock (test) signature → `SIGNATURE_NOT_VERIFIED` with `isTestDocument = true`, and the page shows a *DEMO / NOT LEGALLY SIGNED* warning.<br/>1a. More than 30 checks per minute → `429`. |
 | Postconditions | No data changes. |
 
 ### UC-12 Revoke certificate

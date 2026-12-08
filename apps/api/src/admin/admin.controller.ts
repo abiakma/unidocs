@@ -12,6 +12,7 @@ import {
   CreateStaffUserDto,
   RequestsQueryDto,
   RevokeDocumentDto,
+  SetPasswordDto,
   UpdateRolesDto,
   UpdateStatusDto,
   UpdateWorkflowDto,
@@ -51,6 +52,17 @@ export class AdminController {
     @Req() request: AppRequest,
   ): Promise<AdminUserView> {
     return this.admin.updateRoles(id, dto.roles, user.userId, clientIp(request));
+  }
+
+  @Patch("users/:id/password")
+  @ApiOperation({ summary: "Set or reset a user's password (signs them out everywhere)" })
+  setPassword(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Body() dto: SetPasswordDto,
+    @CurrentUser() user: AuthContext,
+    @Req() request: AppRequest,
+  ): Promise<AdminUserView> {
+    return this.admin.setPassword(id, dto.password, user.userId, clientIp(request));
   }
 
   @Patch("users/:id/status")

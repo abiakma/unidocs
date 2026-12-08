@@ -45,7 +45,7 @@ export interface SeedStudent {
   graduationDate: string | null;
 }
 
-// Hand-written students with predictable ids, used by the mock login page.
+// Hand-written students with predictable ids (they match the UniDocs demo accounts).
 // PL-100001..PL-100005 match apps/api/src/students/providers/mock-students.ts.
 export const FIXED_STUDENTS: readonly SeedStudent[] = [
   { studentId: "PL-100001", lastName: "Сейітова", firstName: "Айгерім", patronymic: "Нұрланқызы", group: "ЭК-23-1", course: 3, studyFormId: 1, statusCode: 1, enrollmentDate: "2023-09-01", graduationDate: null },
