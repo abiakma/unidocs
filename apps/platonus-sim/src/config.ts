@@ -6,6 +6,7 @@ export interface FaultSettings {
 }
 
 export interface SimConfig {
+  host: string;
   port: number;
   databaseUrl: string;
   token: string;
@@ -33,6 +34,8 @@ export function loadSimConfig(env: Env = process.env): SimConfig {
   }
 
   return {
+    // 127.0.0.1 locally; 0.0.0.0 inside a container, where the Docker network keeps it private.
+    host: env.PLATONUS_SIM_HOST?.trim() || "127.0.0.1",
     port: number(env, "PLATONUS_SIM_PORT", 4000, 1, 65535),
     databaseUrl,
     token,
