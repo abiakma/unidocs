@@ -76,7 +76,7 @@ Each card names **one** reason to change (Single Responsibility Principle). Wher
 | --- | --- |
 | **Responsibilities** | **Collaborators** |
 | Lay out the certificate in KK / RU / EN with the QR code and signer block | `certificate-texts.ts`, `qr-code.ts`, PDFKit |
-| Add the "TEST / NOT LEGALLY SIGNED" watermark in test mode | |
+| Add the "DEMO / NOT LEGALLY SIGNED" watermark in test mode | |
 
 | **computeVerificationStatus** (`documents/verification.ts`) | |
 | --- | --- |

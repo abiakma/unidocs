@@ -127,7 +127,7 @@ Priority: **M** = must (release 1.0), **S** = should.
 | FR-DOC-03 | The system **shall** give every document a random UUID v4 verification token that never changes and is unique. | M | e2e "gives every certificate its own unguessable token" |
 | FR-DOC-04 | The system **shall** allow only an `AUTHORIZED_SIGNER` to sign a document in `AWAITING_SIGNATURE`; signing **shall** set the document and request to `ISSUED` and the validity to `CERTIFICATE_VALIDITY_DAYS` (default 90). A second signature attempt **shall** get HTTP 409. | M | e2e "issues, verifies and revokes…" |
 | FR-DOC-05 | The system **shall** let the owning student download a document only when it is `ISSUED`. | M | e2e "lets the student list their issued documents" |
-| FR-DOC-06 | Documents signed by the mock provider **shall** carry a "TEST / NOT LEGALLY SIGNED" watermark and **shall** never be reported as signature-verified. | M | `signing-providers.spec.ts`; `verification.spec.ts` |
+| FR-DOC-06 | Documents signed by the mock provider **shall** carry a localized "DEMO / NOT LEGALLY SIGNED" watermark and **shall** never be reported as signature-verified. | M | `signing-providers.spec.ts`; `verification.spec.ts` |
 
 ### 3.5 Public verification (FR-VER)
 

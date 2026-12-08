@@ -46,7 +46,7 @@ export class SigningQueueItem {
 }
 
 export interface SigningQueue {
-  // Lets the UI warn that signatures are TEST / NOT LEGALLY SIGNED.
+  // Lets the UI warn that signatures are DEMO / NOT LEGALLY SIGNED.
   signing: { provider: string; legallyValid: boolean };
   awaitingSignature: SigningQueueItem[];
   awaitingPreparation: { requestId: string; certificateType: string; approvedAt: string }[];

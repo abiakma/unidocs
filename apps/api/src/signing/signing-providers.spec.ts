@@ -22,7 +22,7 @@ describe("MockSigningProvider", () => {
   it("marks results as test-only", async () => {
     const result = await provider.sign(signInput);
     expect(result.signatureStatus).toBe("MOCK_TEST_ONLY");
-    expect(result.metadata.notice).toBe("TEST / NOT LEGALLY SIGNED");
+    expect(result.metadata.notice).toBe("DEMO / NOT LEGALLY SIGNED");
     expect(result.certificateSerial).toBeNull();
   });
 

@@ -12,7 +12,7 @@ Everything runs locally with **mock integrations** and fictional data:
 | --- | --- | --- |
 | Login | Mock Platonus login with fictional identities | Official Platonus SSO ([docs](docs/authentication-flow.md)) |
 | Student data | Fictional students | Official Platonus API, read-only ([docs](docs/platonus-integration.md)) |
-| Digital signature | **TEST / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
+| Digital signature | **DEMO / NOT LEGALLY SIGNED** documents | NCALayer / NCA RK ([docs](docs/digital-signature.md)) |
 
 The API refuses to start in production while any mock is enabled.
 

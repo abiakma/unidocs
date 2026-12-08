@@ -200,7 +200,7 @@ The certificate produced for an approved request (at most one per request).
 | `file_path` | `TEXT` | NOT NULL | Unsigned preview PDF, path relative to the storage directory (server-generated) |
 | `language` | `document_language` ENUM | NOT NULL | Language the PDF was rendered in |
 | `academic_snapshot` | `JSONB` | NOT NULL | Student academic data read from Platonus when the document was prepared (frozen historical record) |
-| `is_test` | `BOOLEAN` | NOT NULL, DEFAULT `false` | `true` when signed by the development mock signer (TEST / NOT LEGALLY SIGNED) |
+| `is_test` | `BOOLEAN` | NOT NULL, DEFAULT `false` | `true` when signed by the development mock signer (DEMO / NOT LEGALLY SIGNED) |
 | `valid_until` | `TIMESTAMP(3)` | NULL | Expiry date (set when issued) |
 | `issued_at` | `TIMESTAMP(3)` | NULL | Issue (signing) time |
 | `revoked_at` | `TIMESTAMP(3)` | NULL | Revocation time |

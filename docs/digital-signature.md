@@ -4,9 +4,9 @@
 
 Only the **mock** signing provider is implemented. It does **not** create any cryptographic signature. Documents it "signs":
 
-- carry a diagonal **TEST / NOT LEGALLY SIGNED** watermark and a red footer in Kazakh/Russian/English;
+- carry a diagonal watermark and a red footer in the document language (**ДЕМО / ЗАҢДЫ КҮШІ ЖОҚ**, **ДЕМО / БЕЗ ЮРИДИЧЕСКОЙ СИЛЫ**, **DEMO / NOT LEGALLY SIGNED**);
 - are stored with `signature_status = MOCK_TEST_ONLY` and `documents.is_test = true`;
-- show *"Test document — not officially verified"* and status `SIGNATURE_NOT_VERIFIED` on the public verification page — never "Signature verified".
+- show *"Demo document — not confirmed by an official digital signature"* and status `SIGNATURE_NOT_VERIFIED` on the public verification page — never "Signature verified".
 
 The API refuses to start with `SIGNING_PROVIDER=mock` when `NODE_ENV=production`, and the signing service additionally refuses to issue a document in production unless the provider returns a `VALID` signature.
 

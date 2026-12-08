@@ -118,11 +118,11 @@ export const LABELS: Texts<
   },
   logoPlaceholder: { KK: "ЛОГОТИП", RU: "ЛОГОТИП", EN: "LOGO" },
   previewWatermark: { KK: "АЛДЫН АЛА ҚАРАУ", RU: "ПРЕДПРОСМОТР", EN: "PREVIEW" },
-  testWatermark: { KK: "TEST / NOT LEGALLY SIGNED", RU: "TEST / NOT LEGALLY SIGNED", EN: "TEST / NOT LEGALLY SIGNED" },
+  testWatermark: { KK: "ДЕМО / ЗАҢДЫ КҮШІ ЖОҚ", RU: "ДЕМО / БЕЗ ЮРИДИЧЕСКОЙ СИЛЫ", EN: "DEMO / NOT LEGALLY SIGNED" },
   testFooter: {
-    KK: "ТЕСТ ҚҰЖАТ — ЗАҢДЫ ТҮРДЕ ҚОЛ ҚОЙЫЛМАҒАН. TEST DOCUMENT — NOT LEGALLY SIGNED.",
-    RU: "ТЕСТОВЫЙ ДОКУМЕНТ — ЮРИДИЧЕСКИ НЕ ПОДПИСАН. TEST DOCUMENT — NOT LEGALLY SIGNED.",
-    EN: "TEST DOCUMENT — NOT LEGALLY SIGNED.",
+    KK: "ДЕМО ҚҰЖАТ — ЭЦҚ-МЕН ҚОЛ ҚОЙЫЛМАҒАН, ЗАҢДЫ КҮШІ ЖОҚ.",
+    RU: "ДЕМО-ДОКУМЕНТ — НЕ ПОДПИСАН ЭЦП, ЮРИДИЧЕСКОЙ СИЛЫ НЕ ИМЕЕТ.",
+    EN: "DEMO DOCUMENT — NOT DIGITALLY SIGNED, NO LEGAL FORCE.",
   },
   previewFooter: {
     KK: "Алдын ала қарауға арналған көшірме. Қол қойылмаған, жарамсыз.",

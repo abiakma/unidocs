@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import type { SignatureCheck, SigningProvider, SignInput, SignResult, VerifyInput } from "./signing-provider.types.js";
 
-export const MOCK_SIGNING_NOTICE = "TEST / NOT LEGALLY SIGNED";
+export const MOCK_SIGNING_NOTICE = "DEMO / NOT LEGALLY SIGNED";
 
 /**
  * Development signer. It does NOT create any cryptographic signature: the PDF is
- * rendered with a TEST watermark and stored as is. Never use it in production
+ * rendered with a DEMO watermark and stored as is. Never use it in production
  * (the API refuses to start with SIGNING_PROVIDER=mock and NODE_ENV=production).
  */
 export class MockSigningProvider implements SigningProvider {
